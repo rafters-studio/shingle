@@ -1,24 +1,26 @@
 ---
 /**
  * A way to sync, drawn: the places and what crosses between them. Rafters
- * ships no diagram, so this is the site's own, in its semantic tokens: the
- * places on the muted surface with a border, the labels in the foreground,
- * the crossings in the muted foreground. It follows the theme by itself.
+ * ships no diagram yet (filed upstream), so this is the site's own, in its
+ * semantic tokens: the places on the muted surface with a border, the lines
+ * in the muted foreground, the note and the crossing rows in warning (honey).
+ * It follows the theme by itself. The rows crossing move; with reduced motion
+ * they are not drawn.
  *
  * shape:
  * - "pair": two places, rows crossing both ways (network share, local to host)
  * - "chain": three places, each step both ways (web to host)
- * - "relay": three places, one way through the middle (stash and retrieve)
- * - "mesh": three peers, each joined to the others (mesh)
+ * - "relay": three places, one way through the middle, the middle a store (stash and retrieve)
+ * - "mesh": three peers in a triangle, each joined to the others (mesh)
  *
- * @cognitive-load 2/10 - Two or three boxes and the arrows between them
+ * @cognitive-load 2/10 - Two or three boxes and the lines between them
  * @accessibility role="img" with an aria-label that says the same in words
  */
 import { classy } from "@/lib/primitives/classy";
 
 interface Props {
   shape: "pair" | "chain" | "relay" | "mesh";
-  /** The places, left to right (two for pair, three otherwise). */
+  /** The places, left to right; for mesh, top then bottom left then bottom right. */
   places: string[];
   /** What crosses between them. */
   between: string;
@@ -29,17 +31,60 @@ interface Props {
 const { shape, places, between, label } = Astro.props;
 
 const box = classy("fill-muted stroke-border");
-const text = classy("fill-foreground");
+const store = classy("fill-none stroke-warning");
+const text = classy("fill-foreground font-mono");
 const line = classy("stroke-muted-foreground");
-const note = classy("fill-muted-foreground");
+const note = classy("fill-warning font-mono");
+const row = classy("fill-warning motion-reduce:hidden");
 
-const three = shape !== "pair";
-const W = three ? 380 : 320;
-const H = shape === "mesh" ? 150 : 110;
-const bw = three ? 108 : 112;
-const xs = three ? [4, (W - bw) / 2, W - bw - 4] : [4, W - bw - 4];
-const by = shape === "mesh" ? 8 : 40;
-const bh = 36;
+const bh = 44;
+/** A box fits its longest label: about 6.8px a character at 11px mono, plus padding. */
+const fit = (names: string[]) => Math.max(88, Math.ceil(Math.max(...names.map((n) => n.length)) * 6.8 + 20));
+type Box = { x: number; y: number; w: number; name: string; stored?: boolean };
+
+let boxes: Box[];
+let lines: { d: string; oneWay: boolean }[];
+let W: number;
+let H: number;
+const noteY = 12;
+
+if (shape === "mesh") {
+  const bw = fit(places);
+  W = Math.max(300, bw * 3);
+  H = 156;
+  boxes = [
+    { x: (W - bw) / 2, y: 24, w: bw, name: places[0] ?? "" },
+    { x: 0, y: H - bh, w: bw, name: places[1] ?? "" },
+    { x: W - bw, y: H - bh, w: bw, name: places[2] ?? "" },
+  ];
+  const c = boxes.map((b) => [b.x + b.w / 2, b.y + bh / 2]);
+  const [a, b, d] = c as [number[], number[], number[]];
+  lines = [
+    { d: `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`, oneWay: false },
+    { d: `M ${d[0]} ${d[1]} L ${a[0]} ${a[1]}`, oneWay: false },
+    { d: `M ${b[0]} ${b[1]} L ${d[0]} ${d[1]}`, oneWay: false },
+  ];
+} else {
+  const n = shape === "pair" ? 2 : 3;
+  const gap = n === 2 ? 56 : 32;
+  const bw = fit(places.slice(0, n));
+  W = n * bw + (n - 1) * gap;
+  H = 24 + bh;
+  boxes = places.slice(0, n).map((name, i) => ({
+    x: i * (bw + gap),
+    y: 24,
+    w: bw,
+    name,
+    stored: shape === "relay" && i === 1,
+  }));
+  const y = 24 + bh / 2;
+  lines = boxes.slice(0, -1).map((bx) => ({
+    d: `M ${bx.x + bx.w + 4} ${y} L ${bx.x + bx.w + gap - 4} ${y}`,
+    oneWay: shape === "relay",
+  }));
+}
+
+const id = `way-${shape}`;
 ---
 
 <svg
@@ -47,61 +92,50 @@ const bh = 36;
   role="img"
   aria-label={label}
   width="100%"
+  style={`max-width: ${W}px`}
   preserveAspectRatio="xMidYMid meet"
   data-way-diagram={shape}
 >
   <defs>
-    <marker id={`arrow-${shape}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" class={note}></path>
+    <marker id={`${id}-head`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="fill-muted-foreground"></path>
     </marker>
   </defs>
+  <text x={W / 2} y={noteY} text-anchor="middle" font-size="11" class={note}>{between}</text>
   {
-    shape === "mesh" ? (
+    lines.map((l) => (
+      <path
+        d={l.d}
+        class={line}
+        stroke-width="1.5"
+        fill="none"
+        marker-start={shape === "mesh" || l.oneWay ? undefined : `url(#${id}-head)`}
+        marker-end={shape === "mesh" ? undefined : `url(#${id}-head)`}
+      ></path>
+    ))
+  }
+  {
+    lines.map((l, i) => (
       <>
-        {[
-          [W / 2 - bw / 2, 8],
-          [4, 104],
-          [W - bw - 4, 104],
-        ].map(([x, y], i) => (
-          <>
-            <rect x={x} y={y} width={bw} height={bh} rx="6" class={box}></rect>
-            <text x={x + bw / 2} y={y + bh / 2 + 4} text-anchor="middle" font-size="11" class={text}>
-              {places[i]}
-            </text>
-          </>
-        ))}
-        <line x1={W / 2 - 20} y1={44} x2={4 + bw / 2 + 10} y2={104} class={line} marker-start={`url(#arrow-${shape})`} marker-end={`url(#arrow-${shape})`}></line>
-        <line x1={W / 2 + 20} y1={44} x2={W - bw / 2 - 14} y2={104} class={line} marker-start={`url(#arrow-${shape})`} marker-end={`url(#arrow-${shape})`}></line>
-        <line x1={4 + bw + 4} y1={122} x2={W - bw - 8} y2={122} class={line} marker-start={`url(#arrow-${shape})`} marker-end={`url(#arrow-${shape})`}></line>
-        <text x={W / 2} y={96} text-anchor="middle" font-size="10" class={note}>
-          {between}
+        <circle r="3" class={row}>
+          <animateMotion dur="2.6s" begin={`-${(i * 0.9).toFixed(1)}s`} repeatCount="indefinite" path={l.d}></animateMotion>
+        </circle>
+        {!l.oneWay && (
+          <circle r="3" class={row}>
+            <animateMotion dur="2.6s" begin={`-${(i * 0.9 + 1.3).toFixed(1)}s`} repeatCount="indefinite" path={l.d} keyPoints="1;0" keyTimes="0;1" calcMode="linear"></animateMotion>
+          </circle>
+        )}
+      </>
+    ))
+  }
+  {
+    boxes.map((b) => (
+      <>
+        <rect x={b.x + 0.5} y={b.y + 0.5} width={b.w - 1} height={bh - 1} rx="6" class={b.stored ? store : box} stroke-dasharray={b.stored ? "4 3" : undefined}></rect>
+        <text x={b.x + b.w / 2} y={b.y + bh / 2 + 4} text-anchor="middle" font-size="11" class={text}>
+          {b.name}
         </text>
       </>
-    ) : (
-      <>
-        {places.map((place, i) => (
-          <>
-            <rect x={xs[i]} y={by} width={bw} height={bh} rx="6" class={box}></rect>
-            <text x={(xs[i] ?? 0) + bw / 2} y={by + bh / 2 + 4} text-anchor="middle" font-size="11" class={text}>
-              {place}
-            </text>
-          </>
-        ))}
-        {xs.slice(0, -1).map((x, i) => (
-          <line
-            x1={x + bw + 4}
-            y1={by + bh / 2}
-            x2={(xs[i + 1] ?? 0) - 4}
-            y2={by + bh / 2}
-            class={line}
-            marker-start={shape === "relay" ? undefined : `url(#arrow-${shape})`}
-            marker-end={`url(#arrow-${shape})`}
-          ></line>
-        ))}
-        <text x={W / 2} y={by - 12} text-anchor="middle" font-size="10" class={note}>
-          {between}
-        </text>
-      </>
-    )
+    ))
   }
 </svg>

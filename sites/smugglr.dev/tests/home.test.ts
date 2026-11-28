@@ -71,15 +71,17 @@ describe("home page, built", () => {
     expect([...ways].sort((a, b) => a - b)).toEqual(ways);
     expect(text).not.toMatch(/## \d+ MESH/);
     expect(text).toContain("A browser tab");
-    expect(text).toContain("It is not on npm yet");
+    expect(text).toContain("is not on npm yet");
   });
 
-  it("leads with the ways to sync, a card each with its drawing, its command and where it runs (#217)", () => {
-    const at = html.indexOf('aria-label="Ways to sync"');
-    expect(at).toBeGreaterThan(html.indexOf("data-sync-stage"));
-    expect(at).toBeLessThan(html.indexOf('aria-label="Install"'));
-    const ways = html.slice(at, html.indexOf('aria-label="Install"'));
-    expect([...ways.matchAll(/data-way="([^"]+)"/g)].map((m) => m[1])).toEqual([
+  it("draws each way to sync in the band's 02, beside its words, its command and where it runs (#217)", () => {
+    const at = html.indexOf("02</span> WAYS TO SYNC");
+    expect(at).toBeGreaterThan(html.indexOf("MACHINE-READABLE SUMMARY"));
+    const end = html.indexOf("03</span> PLACES");
+    expect(end).toBeGreaterThan(at);
+    const ways = html.slice(at, end);
+    expect(ways).not.toContain("<table");
+    expect([...ways.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual([
       "Network share",
       "Local to host",
       "Web to host",
@@ -87,12 +89,14 @@ describe("home page, built", () => {
       "Mesh",
     ]);
     expect(ways.match(/<svg[^>]*role="img"[^>]*aria-label="[^"]+"/g)).toHaveLength(5);
-    for (const command of ["smugglr sync ./shop.db /Volumes/office/shop.db", "smugglr sync ./shop.db d1://shop", "await tab.sync()", "smugglr stash", "smugglr retrieve", "smugglr mesh ./node.db --key-file mesh.key"]) {
+    for (const command of ["smugglr sync ./shop.db /Volumes/office/shop.db", "smugglr sync ./shop.db d1://shop", "await tab.sync()", "smugglr stash ./shop.db blobs", "smugglr retrieve ./shop.db blobs", "smugglr mesh ./node.db --key-file mesh.key"]) {
       expect(ways).toContain(command);
     }
     for (const href of ["/docs/get-started/#first-sync", "/docs/get-started/#hosted", "/docs/get-started/#web", "/docs/get-started/#large", "/docs/get-started/#mesh"]) {
       expect(ways).toContain(`href="${href}"`);
     }
+    expect(ways).toContain('data-way-diagram="mesh"');
+    expect(ways).toContain("motion-reduce:hidden");
   });
 
   it("says nothing is not built (#217)", () => {

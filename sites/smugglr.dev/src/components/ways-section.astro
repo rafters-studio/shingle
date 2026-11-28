@@ -1,129 +1,106 @@
 ---
 /**
- * Ways to sync: the spine of the home page. One rafters Card per way in a
- * Grid, each with its drawing, when you need it, its command, and the docs
- * that show it run. The words are writer-smugglr's.
+ * Ways to sync, the body of the band's "## 02 WAYS TO SYNC": one row per way,
+ * its drawing beside what it is, the command that runs it, and the docs that
+ * show it run. Network share first, mesh last. On a phone the drawing sits
+ * above its words. The words are the band's own.
  *
- * @cognitive-load 4/10 - Five ways, each a drawing, a sentence and a command
- * @attention-economics The drawing carries the way; the sentence says when; the command says how
- * @accessibility One H2; each card titled; each drawing has its words; each link named by its text
+ * @cognitive-load 4/10 - Five ways, each a drawing, a paragraph and a command
+ * @attention-economics The drawing carries the way; the words say when; the command says how
+ * @accessibility Each way an H3; each drawing has its words; each link named by its text
  */
-import CardContent from "@/components/ui/card-content.astro";
-import CardHeader from "@/components/ui/card-header.astro";
-import CardTitle from "@/components/ui/card-title.astro";
-import Card from "@/components/ui/card.astro";
 import Container from "@/components/ui/container.astro";
 import Grid from "@/components/ui/grid.astro";
-import { H2 } from "@/components/ui/typography.astro";
-import SpacedSection from "./spaced-section.astro";
+import { Code, H3, P } from "@/components/ui/typography.astro";
 import WayDiagram from "./way-diagram.astro";
 import WrapCode from "./wrap-code.astro";
 
 type Way = {
   name: string;
-  sentence: string;
-  commands: string[];
+  /** The band's text; `code` spans in backticks. */
+  text: string;
+  command: string;
   shape: "pair" | "chain" | "relay" | "mesh";
   places: string[];
   between: string;
+  label: string;
   docs: { href: string; text: string };
 };
 
-const LEAD = "Pick the way that matches where your databases live.";
+/** Text with `code` spans: the even parts are text, the odd parts code. */
+const spans = (text: string): string[] => text.split("`");
 
 const ways: Way[] = [
   {
     name: "Network share",
-    sentence: "Use it when the second copy of your SQLite file sits on a mounted file share.",
-    commands: ["smugglr sync ./shop.db /Volumes/office/shop.db"],
+    text: "A SQLite file on this machine kept in step with a copy on a mounted share, such as a file server at `/Volumes/office`. smugglr reads both as files by path. A direct sync: the first place named is the source, the second the target.",
+    command: "smugglr sync ./shop.db /Volumes/office/shop.db",
     shape: "pair",
     places: ["This machine's file", "File on the share"],
-    between: "Changed rows",
+    between: "changed rows",
+    label: "Network share: this machine's file and the file on the share, changed rows crossing both ways",
     docs: { href: "/docs/get-started/#first-sync", text: "Your first sync" },
   },
   {
     name: "Local to host",
-    sentence: "Use it when the other copy lives in Cloudflare D1 or any service that speaks HTTP-SQL.",
-    commands: ["smugglr sync ./shop.db d1://shop"],
+    text: "A SQLite file on a machine kept in step with a hosted database: Cloudflare D1, or any service that speaks HTTP-SQL.",
+    command: "smugglr sync ./shop.db d1://shop",
     shape: "pair",
-    places: ["Local file", "Hosted database"],
-    between: "Changed rows",
+    places: ["Local file", "D1 or HTTP-SQL"],
+    between: "changed rows",
+    label: "Local to host: the local file and the hosted database, changed rows crossing both ways",
     docs: { href: "/docs/get-started/#hosted", text: "A hosted place" },
   },
   {
     name: "Web to host",
-    sentence: "Use it when a browser tab's SQLite syncs with your service, which answers for the signed-in user's rows.",
-    commands: ["await tab.sync()"],
+    text: "A web app keeps its own SQLite database in the browser tab and syncs it with a service the app runs. The service answers for the rows that belong to the signed-in user. smugglr ships no server; the smugglr repo has an example service. The `@smugglr/web` package is not on npm yet; it comes from the smugglr repo.",
+    command: "const tab = await open({ endpoint, headers, schema });\nawait tab.sync();",
     shape: "chain",
-    places: ["Browser tab", "The app's service", "Hub database"],
-    between: "Changed rows",
-    docs: {
-      href: "/docs/get-started/#web",
-      text: "A browser tab and its service",
-    },
+    places: ["Browser tab", "Your service", "Hub database"],
+    between: "changed rows",
+    label: "Web to host: the browser tab, the app's service and the hub database, changed rows crossing both ways at each step",
+    docs: { href: "/docs/get-started/#web", text: "A browser tab and its service" },
   },
   {
     name: "Stash and retrieve",
-    sentence: "Use it when your devices need not be online together, or the first sync is large.",
-    commands: ["smugglr stash", "smugglr retrieve"],
+    text: "A person's own devices kept in step without being online together, through signed files (blobs) kept in storage the app owns. Also the way to move a large first sync.",
+    command:
+      "smugglr stash ./shop.db blobs --key-file shop.key --node laptop\nsmugglr retrieve ./shop.db blobs --key-file shop.key --node phone",
     shape: "relay",
-    places: ["One device", "Signed file", "Another device"],
-    between: "Stored where the app keeps it",
+    places: ["One device", "App storage", "Another device"],
+    between: "a signed file, one way",
+    label: "Stash and retrieve: one device stashes a signed file into storage the app owns, another device retrieves it",
     docs: { href: "/docs/get-started/#large", text: "A large first sync" },
   },
   {
     name: "Mesh",
-    sentence: "Use it for machines on one local network, nobody in charge, synced as changes happen.",
-    commands: ["smugglr mesh ./node.db --key-file mesh.key"],
+    text: "Machines on one local network, with nobody in charge, kept in step as changes happen.",
+    command: "smugglr mesh ./node.db --key-file mesh.key",
     shape: "mesh",
     places: ["Machine", "Machine", "Machine"],
-    between: "Every change",
+    between: "every change, to every machine",
+    label: "Mesh: three machines on one local network, every change crossing between each and the others",
     docs: { href: "/docs/get-started/#mesh", text: "A mesh of nodes" },
   },
 ];
 ---
 
-<SpacedSection label="Ways to sync" space="16">
-  <Container size="4xl" padding="0" gap="8">
-    <Container as="article" padding="0">
-      <H2>Ways to sync</H2>
-      <p>{LEAD}</p>
-    </Container>
-    <Container gap="6" padding="0">
-      {
-        ways.map((way, i) => (
-          <Card data-way={way.name}>
-            <CardHeader>
-              <CardTitle>{way.name}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Grid id={`way-${i}`} preset="linear" columns={{ base: 1, md: 2 }} gap="8">
-                <Container padding="0">
-                  <WayDiagram
-                    shape={way.shape}
-                    places={way.places}
-                    between={way.between}
-                    label={`${way.name}: ${way.places.join(", ")}; ${way.between.toLowerCase()}.`}
-                  />
-                </Container>
-                <Container gap="4" padding="0">
-                  <Container as="article" padding="0">
-                    <p>{way.sentence}</p>
-                  </Container>
-                  {way.commands.map((command) => (
-                    <WrapCode>{command}</WrapCode>
-                  ))}
-                  <Container as="article" padding="0">
-                    <p>
-                      <a href={way.docs.href}>{way.docs.text}</a>
-                    </p>
-                  </Container>
-                </Container>
-              </Grid>
-            </CardContent>
-          </Card>
-        ))
-      }
-    </Container>
-  </Container>
-</SpacedSection>
+<Container gap="12" padding="0">
+  {
+    ways.map((way, i) => (
+      <Grid id={`way-${i}`} preset="linear" columns={{ base: 1, md: 2 }} gap="8">
+        <Container padding="0">
+          <WayDiagram shape={way.shape} places={way.places} between={way.between} label={way.label} />
+        </Container>
+        <Container gap="3" padding="0">
+          <H3>{way.name}</H3>
+          <P>{spans(way.text).map((part, j) => (j % 2 ? <Code>{part}</Code> : part))}</P>
+          <WrapCode>{way.command}</WrapCode>
+          <P>
+            <a href={way.docs.href}>{way.docs.text}</a>
+          </P>
+        </Container>
+      </Grid>
+    ))
+  }
+</Container>
