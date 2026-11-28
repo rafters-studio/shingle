@@ -9,12 +9,8 @@
  * @cognitive-load 3/10 - Which machine, which product
  * @accessibility Headings in order; each command is real text with a native Copy button; each link is named by its text
  */
-import CardContent from "@/components/ui/card-content.astro";
-import CardHeader from "@/components/ui/card-header.astro";
-import CardTitle from "@/components/ui/card-title.astro";
-import Card from "@/components/ui/card.astro";
 import Container from "@/components/ui/container.astro";
-import { H2 } from "@/components/ui/typography.astro";
+import { H2, H3 } from "@/components/ui/typography.astro";
 import { installData, INSTALLERS } from "@/src/install/data";
 import InstallLine from "./install-line.astro";
 import InstallTabs from "./install-tabs.astro";
@@ -83,25 +79,19 @@ const cards = [
       </InstallTabs>
     </Container>
 
-    <Container columns={{ base: 1, md: 3 }} gap="4" padding="0">
+    <Container gap="6" padding="0">
+      <H3>In a Rust program</H3>
       {
         cards.map((card) => (
-          <Card data-product={card.name}>
-            <CardHeader>
-              <CardTitle>{card.name}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Container as="article" gap="3" padding="0">
-                <p>{card.sentence}</p>
-                <p>
-                  <code>{card.crate?.command}</code> {card.crate?.version}
-                </p>
-                <p>
-                  <a href={card.docs}>The {card.name} docs</a>
-                </p>
-              </Container>
-            </CardContent>
-          </Card>
+          <Container gap="2" padding="0" data-product={card.name}>
+            <Container as="article" padding="0">
+              <p>
+                <strong>{card.crate?.name}</strong> {card.crate?.version} · <a href={card.docs}>The {card.name} docs</a>
+              </p>
+              <p>{card.sentence}</p>
+            </Container>
+            {card.crate && <InstallLine command={card.crate.command} id={`crate-${card.name}`} />}
+          </Container>
         ))
       }
     </Container>
