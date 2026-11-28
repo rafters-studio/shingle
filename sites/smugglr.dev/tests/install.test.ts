@@ -50,7 +50,7 @@ describe("home install section", () => {
 
   it("shows each installer whole, as text that wraps, with a Copy button that copies it", () => {
     const rows = [...section.matchAll(/data-install="([^"]*)"/g)].map((m) => decode(m[1] ?? ""));
-    expect(rows).toEqual([...unix, ...windows]);
+    expect(rows).toEqual([...unix, ...windows, ...data.crates.map((c) => c.command)]);
     for (const command of [...unix, ...windows]) expect(text).toContain(command);
     expect(section).not.toMatch(/<input/);
     expect(section.match(/>\s*Copy\s*</g)?.length).toBe(rows.length);
@@ -66,13 +66,13 @@ describe("home install section", () => {
     expect(section).toContain('href="https://github.com/rafters-studio/migratr/releases/latest"');
   });
 
-  it("has a card per product, smugglr, migratr, forgr, each with its crate, the version the build read, and its docs", () => {
+  it("has a row per crate, smugglr, migratr, forgr, each with its command, the version the build read, and its docs", () => {
     const cards = [...section.matchAll(/data-product="([^"]+)"/g)].map((m) => m[1]);
     expect(cards).toEqual(["smugglr", "migratr", "forgr"]);
     expect(data.crates.map((c) => c.name)).toEqual(crates);
     for (const c of data.crates) {
       expect(c.version).toMatch(/^\d+\.\d+\.\d+/);
-      expect(text).toContain(`${c.command} ${c.version}`);
+      expect(text).toContain(`${c.name} ${c.version} · The`);
     }
     for (const docs of ["/docs/", "/migratr/", "/forgr/"]) expect(section).toContain(`href="${docs}"`);
   });

@@ -26,7 +26,7 @@ describe("home page, built", () => {
     expect(text).not.toContain("If you’re moving SQLite");
   });
 
-  it("gives migratr and forgr a card in the install section, each linking its own page, with no install stack of their own", () => {
+  it("gives migratr and forgr a row in the install section, each linking its own page, with no install stack of their own", () => {
     const install = html.slice(html.indexOf('aria-label="Install"'), html.indexOf('aria-label="Machine-readable summary"'));
     for (const product of ["migratr", "forgr"]) {
       const card = install.match(new RegExp(`data-product="${product}"[\\s\\S]*?href="/${product}/"`))?.[0] ?? "";
