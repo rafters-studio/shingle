@@ -32,8 +32,9 @@ export const manualPages: ManualPage[] = [
       { num: "07", id: "first-sync", title: "The first sync" },
       { num: "08", id: "shapes", title: "Shapes before rows" },
       { num: "09", id: "ignored", title: "What it never touches" },
-      { num: "10", id: "mesh", title: "How a change travels in a mesh" },
-      { num: "11", id: "limits", title: "What it does not cover" },
+      { num: "10", id: "foreign-keys", title: "Foreign keys" },
+      { num: "11", id: "mesh", title: "How a change travels in a mesh" },
+      { num: "12", id: "limits", title: "What it does not cover" },
     ],
   },
   {
@@ -51,7 +52,7 @@ export const manualPages: ManualPage[] = [
       { num: "08", id: "config", title: "Config" },
       { num: "09", id: "exit-codes", title: "Exit codes" },
       { num: "10", id: "record", title: "The record" },
-      { num: "11", id: "not-built", title: "Not in 0.6.4" },
+      { num: "11", id: "not-built", title: "Not in 0.7.0" },
     ],
   },
 ];

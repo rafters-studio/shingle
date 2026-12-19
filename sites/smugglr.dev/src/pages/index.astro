@@ -24,7 +24,7 @@ const LEDE =
   "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 const INSTALL = smugglrRelease.command;
 
-// Captured from the smugglr 0.6.4 release binary by scripts/capture-manual.sh; never typed.
+// Captured from the smugglr 0.7.0 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
   moved_dry: MANUAL.moved_dry,
   moved_json: MANUAL.moved_json,
@@ -163,7 +163,7 @@ const SECTIONS: Sec[] = [
     blocks: [
       {
         kind: "p",
-        text: "Direct and mesh syncs exist in 0.6.4: --sync-type hub and multi are refused as not built yet, and stash and retrieve are the multi shape as commands. smugglr sends no credentials to an HTTP-SQL place. A first sync cannot see deletes. A mesh node that restarts can be taken by the others for a second machine under its name (#684).",
+        text: "Direct and mesh syncs exist in 0.7.0: --sync-type hub and multi are refused as not built yet, and stash and retrieve are the multi shape as commands. smugglr sends no credentials to an HTTP-SQL place. A first sync cannot see deletes.",
       },
     ],
   },

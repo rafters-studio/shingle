@@ -11,11 +11,15 @@ import OUT from "@/src/smugglr/manual-output.json";
 
 <ManualSection id="install" note="one binary">
 
-The GitHub release for tag v0.6.4 carries one archive per target: smugglr-\<target\>.tar.gz for x86\_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86\_64-apple-darwin and aarch64-apple-darwin, and smugglr-x86\_64-pc-windows-msvc.zip for Windows. Download the one for your machine from [the releases page](https://github.com/rafters-studio/smugglr/releases), which shows each archive's SHA-256.
+The GitHub release for tag v0.7.0 carries one archive per target: smugglr-\<target\>.tar.gz for x86\_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86\_64-apple-darwin and aarch64-apple-darwin, and smugglr-x86\_64-pc-windows-msvc.zip for Windows. Download the one for your machine from [the releases page](https://github.com/rafters-studio/smugglr/releases), which shows each archive's SHA-256.
 
 On Linux and macOS, x86\_64 or aarch64, one line fetches the latest release's binary into `~/.local/bin/smugglr`:
 
 <WrapCode>{"curl -fsSL https://smugglr.dev/install | bash"}</WrapCode>
+
+On Windows, x86\_64, in Windows PowerShell 5.1 or PowerShell 7, one line fetches the latest release's `smugglr.exe` into `$HOME\.local\bin`; `$env:SMUGGLR_VERSION` installs a tag instead:
+
+<WrapCode>{"irm https://smugglr.dev/install.ps1 | iex"}</WrapCode>
 
 </ManualSection>
 

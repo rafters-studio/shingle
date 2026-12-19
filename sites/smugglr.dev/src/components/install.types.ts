@@ -9,6 +9,10 @@ export interface InstallBuild {
 /** A platform's archives, grouped for the reader. */
 export interface InstallPlatform {
   os: string;
+  /** A one-line installer for this platform, shown above its archives with its own Copy button. */
+  command?: string;
+  /** What that installer does, in one sentence. */
+  note?: string;
   builds: InstallBuild[];
 }
 
