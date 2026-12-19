@@ -246,6 +246,22 @@ describe("the Windows installer redirect", () => {
   });
 });
 
+describe("text 0.7.0 made untrue", () => {
+  for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli"]) {
+    it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
+      const body = readFileSync(join(dist, page, "index.html"), "utf8");
+      expect(body).not.toContain("0.6.4");
+      expect(body).not.toContain("#684");
+    });
+  }
+
+  it("get-started names tag v0.7.0 and gives the Windows line", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("tag v0.7.0");
+    expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
+  });
+});
+
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");

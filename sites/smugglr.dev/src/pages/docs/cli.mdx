@@ -256,7 +256,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.4. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.7.0. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -306,7 +306,7 @@ A change a node drops is named in the record with its change hash and kept in a 
   ]}
 />
 
-The mesh is designed and tested for up to 50 nodes. A node away longer than the sunset prints the stash and retrieve commands that catch it up and keeps running; when an awake peer holds the rows, it takes a stash from that peer over the mesh. A node that restarts can be taken by the others for a second machine under its name; that is a known issue in 0.6.3 and 0.6.4 (#684), fixed after 0.6.4.
+The mesh is designed and tested for up to 50 nodes. A node away longer than the sunset prints the stash and retrieve commands that catch it up and keeps running; when an awake peer holds the rows, it takes a stash from that peer over the mesh.
 
 </ManualSection>
 
