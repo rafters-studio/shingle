@@ -52,8 +52,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.4 from the changelog copy", () => {
-    expect(version).toBe("0.6.4");
+  it("reads 0.7.0 from the changelog copy", () => {
+    expect(version).toBe("0.7.0");
   });
 
   for (const route of routes) {
@@ -103,8 +103,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.4] - 2026-11-11");
-    expect(copy).toContain("## [0.6.4] - 2026-11-11");
+    expect(headings).toContain("[0.7.0] - 2026-12-19");
+    expect(copy).toContain("## [0.7.0] - 2026-12-19");
   });
 
   it("is listed in llms.txt", () => {
@@ -116,7 +116,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.4 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.7.0 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -234,6 +234,15 @@ describe("retired pages", () => {
       `/migratr/install ${migratr} 302`,
       `/migratr/install.sh ${migratr} 302`,
     ]);
+  });
+});
+
+describe("the Windows installer redirect", () => {
+  it("sends /install.ps1 to install.ps1 on main", () => {
+    const lines = readFileSync(join(dist, "_redirects"), "utf8").split("\n");
+    expect(lines).toContain(
+      "/install.ps1  https://raw.githubusercontent.com/rafters-studio/smugglr/main/install.ps1  302",
+    );
   });
 });
 

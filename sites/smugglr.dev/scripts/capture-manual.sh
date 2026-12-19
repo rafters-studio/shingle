@@ -113,6 +113,37 @@ begin retrieve_drop; run "smugglr retrieve b/shop.db $BLOB --key-file shop.key -
 HASH=$(grep -o 'change [0-9a-f]\{64\}' "$CUR" | head -1 | cut -d' ' -f2)
 begin retrieve_replay; run "smugglr retrieve b/shop.db --key-file shop.key --node phone --replay $HASH"; status
 
+# ---- foreign keys: a parent deleted with its children, children first
+scene fkorder; mkdir laptop server
+for d in laptop server; do sqlite3 $d/shop.db "create table customers (id text primary key, name text not null); create table orders (id text primary key, customer text not null references customers(id));"; done
+sqlite3 laptop/shop.db "insert into customers values ('c1','ada'),('c2','bo'); insert into orders values ('o1','c1'),('o2','c2');"
+quiet 'smugglr sync laptop/shop.db server/shop.db'
+sqlite3 laptop/shop.db "delete from orders where id='o1'; delete from customers where id='c1';"
+begin fk_order_dry; run 'smugglr sync laptop/shop.db server/shop.db --dryrun'
+begin fk_order_run; run 'smugglr sync laptop/shop.db server/shop.db'; status
+
+# ---- foreign keys: a delete held while a table that references it is not synced in full
+scene fkhold; mkdir laptop server
+for d in laptop server; do sqlite3 $d/shop.db "create table customers (id text primary key, name text not null); create table orders (id text primary key, customer text not null references customers(id) on delete cascade);"; done
+sqlite3 laptop/shop.db "insert into customers values ('c1','ada'),('c2','bo'); insert into orders values ('o1','c1'),('o2','c2');"
+quiet 'smugglr sync laptop/shop.db server/shop.db'
+sqlite3 laptop/shop.db "delete from orders where id='o1'; delete from customers where id='c1';"
+begin fk_hold;      run 'smugglr sync laptop/shop.db server/shop.db --table customers'; status
+begin fk_hold_done; run 'smugglr sync laptop/shop.db server/shop.db'; status
+
+# ---- foreign keys: a row whose referenced row the other place does not hold stops by name, then is settled
+scene fkstop; mkdir laptop server
+for d in laptop server; do sqlite3 $d/shop.db "create table customers (id text primary key, name text not null); create table orders (id text primary key, customer text not null references customers(id) on delete cascade);"; done
+sqlite3 laptop/shop.db "insert into customers values ('c1','ada'),('c2','bo'); insert into orders values ('o1','c1'),('o2','c2');"
+quiet 'smugglr sync laptop/shop.db server/shop.db'
+sqlite3 laptop/shop.db "delete from orders where id='o1'; delete from customers where id='c1';"
+sqlite3 server/shop.db "update orders set customer='c1' where id='o2';"
+begin fk_stop_dry; run 'smugglr sync laptop/shop.db server/shop.db --dryrun'; status
+begin fk_stop;     run 'smugglr sync laptop/shop.db server/shop.db'; status
+sqlite3 laptop/shop.db "insert into customers values ('c1','ada');"
+begin fk_settled; run 'smugglr sync laptop/shop.db server/shop.db'; status
+begin fk_settled_again; run 'smugglr sync laptop/shop.db server/shop.db'; status
+
 # ---- discover, exec and the version
 scene discover; mkdir laptop server
 for d in laptop server; do mkshop $d/shop.db; done

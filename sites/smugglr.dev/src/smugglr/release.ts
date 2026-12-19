@@ -1,6 +1,6 @@
 import type { InstallRelease } from "@/components/install.types";
 
-const version = "0.6.4";
+const version = "0.7.0";
 
 /** smugglr's current release, as its GitHub release page lists it. */
 export const smugglrRelease: InstallRelease = {
@@ -27,6 +27,12 @@ export const smugglrRelease: InstallRelease = {
         { arch: "arm64", file: "smugglr-aarch64-unknown-linux-gnu.tar.gz" },
       ],
     },
-    { os: "Windows", builds: [{ arch: "x86_64", file: "smugglr-x86_64-pc-windows-msvc.zip" }] },
+    {
+      os: "Windows",
+      // smugglr.dev/install.ps1 redirects to smugglr's install.ps1 (public/_redirects).
+      command: "irm https://smugglr.dev/install.ps1 | iex",
+      note: "Puts smugglr.exe in $HOME\\.local\\bin. $env:SMUGGLR_VERSION installs a tag.",
+      builds: [{ arch: "x86_64", file: "smugglr-x86_64-pc-windows-msvc.zip" }],
+    },
   ],
 };

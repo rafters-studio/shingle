@@ -95,6 +95,54 @@ SQLite’s own `sqlite_*` tables and a place’s internal tables, such as D1’s
 
 </ManualSection>
 
+<ManualSection id="foreign-keys" note="parents first, children first">
+
+A sync writes rows parents before children, and deletes them children before parents. A place that enforces foreign keys without a cascade takes a parent’s delete only after its children’s, so here the orders go before the customer they belong to. The record lists the tables parents first; the deletes are made in the other order. A browser sync takes the same order, from the foreign keys of the tab’s own schema. The blocks below come from the command line; none of them was captured from a browser.
+
+<WrapCode>{OUT.fk_order_dry}</WrapCode>
+
+<WrapCode>{OUT.fk_order_run}</WrapCode>
+
+A parent’s deletes wait while a table that references it is not written in full by the run: left out by `--table`, stopped, or holding a row that was refused or read back different. Rows of that table may not have moved yet, and a cascade in the other place would take them. The record names the held rows and the tables they wait for, and says why. Nothing was written, so the run is not done and exits 3. The first run that syncs those tables makes the deletes.
+
+<WrapCode>{OUT.fk_hold}</WrapCode>
+
+<WrapCode>{OUT.fk_hold_done}</WrapCode>
+
+A row the run would write into a place that enforces foreign keys, referencing a row that place does not hold and the run does not write there, stops by name instead of being refused. Most often its parent was deleted there while the other place pointed the row at it. The run goes on with every other row, and the parent’s delete is held, so the row is not lost where it is. A preview names the same rows.
+
+<WrapCode>{OUT.fk_stop_dry}</WrapCode>
+
+<WrapCode>{OUT.fk_stop}</WrapCode>
+
+The person settles it. Put the parent back where it was deleted, or delete the row, or point it at a row both places hold. The next run is done, and the one after is in step.
+
+<WrapCode>{OUT.fk_settled}</WrapCode>
+
+<WrapCode>{OUT.fk_settled_again}</WrapCode>
+
+<ManualTable
+  head={["exit","what happened in these runs"]}
+  rows={[
+    [
+      "0",
+      "Done, or a preview, including a preview that names rows a real run would stop."
+    ],
+    [
+      "3",
+      "Stopped before writing anything: the held delete above, or a stopped row when no other row was written."
+    ],
+    [
+      "4",
+      "Wrote something and is not done: the stopped row above, which the run reached after it had deleted another row. Settle the row, then run it again."
+    ]
+  ]}
+/>
+
+A place that does not enforce foreign keys is not checked, and a reference to columns other than the referenced table’s key is left to the place. One change needs the other order: a row in a table that foreign keys reference is deleted and its `UNIQUE` value given to another row, new or old, both since the last sync. The other place still holds the deleted row, refuses the value with `UNIQUE constraint failed`, exit 4, and so does every run after it, with nothing lost. In the place that changed, give the row that now holds the value a temporary one and sync; then set the value back and sync again. A table’s rows go in batches of 20,000, each its own transaction, so a thread of rows referencing each other across batches can stop every run. Tables in a foreign-key cycle delete in name order, and without a cascade one can be refused.
+
+</ManualSection>
+
 <ManualSection id="mesh" note="smugglr mesh">
 
 The mesh uses the same rules to decide a change as a direct sync: what a row means, when it stops, and what the graveyard remembers do not change. What differs is how a change travels. Each change is one signed envelope, sealed under the shared key, and sent as it happens.

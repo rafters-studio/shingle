@@ -332,6 +332,10 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     [
       "graveyard",
       "Seconds a change is carried and a delete’s tombstone kept, for stash and retrieve. 12 hours by default."
+    ],
+    [
+      "engine",
+      "What smugglr sync compares with: b48, the default, or 2jz-gte. b48 reads every row of both places on every run and keeps a hash for each. 2jz-gte keeps one cursor per table, the furthest steering value it has seen, and with a cursor reads only the rows at or past it; steering may name several columns, comma-separated. 2jz-gte carries no deletes: a row removed with DELETE is not removed from the other place, and may be copied back. Two defects are open: it does not always say what a run did (smugglr#703), and a row whose steering columns are all NULL is never read once a cursor is held (smugglr#705). Any other name exits 2, naming both engines."
     ]
   ]}
 />
