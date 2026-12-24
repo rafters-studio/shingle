@@ -36,18 +36,20 @@ Every hook files its work under one repo name, and that name comes only from `wa
 
 ### SessionStart
 
-Fires when an agent session begins. Injects, in order:
+Fires when an agent session starts, and again after compaction and after `/clear`. At startup it injects, in order:
 
-1. Identity reflections via `legion whoami`
-2. Pending replies via `legion pending-replies` (signals carrying a wake-worthy verb -- `question`, `request`, `handoff`, `correction`, `proposal`, `decision`, `routing`, or `rfc` -- targeting this repo)
-3. Time + sunphase via `legion now --banner`
-4. Cross-repo highlights via `legion surface`
-5. Agent work status via `legion status`
-6. Relevant reflections (BM25 search by branch name, or latest)
-7. SCIP index banner via `legion index <repo> --status --banner` so agents know whether `sym` will work
-8. Watch-status banner: silent when the watch daemon is alive; a line naming `legion daemon-spawn` or `legion daemon-restart` when it is absent or stale
+1. Time + sunphase via `legion now --banner`
+2. Identity reflections via `legion whoami`
+3. The operating contract via `legion whatami`
+4. Pending replies via `legion pending-replies` (signals carrying a wake-worthy verb -- `question`, `request`, `handoff`, `correction`, `proposal`, `decision`, `routing`, or `rfc` -- targeting this repo)
+5. The last checkpoint, as a 2,000-character preview
+6. SCIP index status via `legion index <repo> --status --banner` so agents know whether `sym` will work
+7. Watch status: silent when the watch daemon is alive; a line naming `legion daemon-spawn` or `legion daemon-restart` when it is absent or stale
+8. Current work via `legion work --repo <repo> --peek`
 
-The agent starts every session with full context. No cold starts.
+The agent starts out knowing who it is, where it stopped, and what is waiting.
+
+After compaction and after `/clear`, two hooks run. `recover-checkpoint.sh` restores the last checkpoint the agent wrote, in full, with the next steps. It skips old `[COMPACT CHECKPOINT]` transcript fragments. Claude Code caps each hook's output at 10,000 characters, so a checkpoint over 8,000 is cut there, with the command that reads the rest. `post-compact.sh` adds git state and the boot banner. In an unregistered folder no checkpoint is restored and the banner is left out; git state still shows.
 
 ### UserPromptSubmit
 
@@ -93,7 +95,7 @@ Sibling PostToolUse hooks emit uncertainty predictions on certain task-completio
 
 ### PreCompact
 
-Fires before Claude Code compresses context. Stores a checkpoint reflection so the agent can recover orientation after compaction.
+Fires before Claude Code compresses context. It saves nothing. It blocks compaction and asks the operator to run `/legion:checkpoint`, which saves the decisions, constraints and next action, and then `/clear`. A hook cannot run that command itself. If the operator skips it, recovery restores the previous checkpoint.
 
 ### SubagentStop
 
@@ -121,7 +123,7 @@ The gap the retired push covered and the inbox did not: a live session sitting i
 - `/reflect` store a reflection
 - `/surface` show cross-repo highlights
 - `/boost` boost a helpful reflection
-- `/checkpoint` session wind-down with team memory consolidation (renamed from `/snooze` in v0.16.3; the word primed agents to go dormant)
+- `/checkpoint` session wind-down with team memory consolidation (renamed from `/snooze` in v0.16.3; the word primed agents to go dormant); also the step the compaction block asks for
 - `/watch-sync` sync working directories into `watch.toml`
 - `/migrate-memory` move Claude Code auto-memory into legion reflections so the agent lives on any node, not just one laptop
 - `/legion-release` cut a legion release: the changelog agent writes the entry, `scripts/release.sh` ships it
@@ -168,9 +170,22 @@ The workshop steps between intent and design (personas, journeys, blueprints, th
 
 **spec-writer** saves FR, NFR and RESEARCH documents from the final intent, the shaper's form and the briefs. It writes down only what those sources say: every part of the form becomes a requirement and nothing else does. A number in the spec is a measured value, and a claim the proofs refuted stays refuted. Anything the sources leave unstated is reported to the stage it belongs to, never filled in. Every NFR acceptance line carries a `verification.criteria` entry with an `event` evidence kind.
 
-**rusty** and **typey** are the builders for one issue each, Rust and TypeScript. Each looks for what already exists before writing a line, places the work, predicts its size, builds what the issue asks, and reports to its caller.
+**rusty** and **typey** are the builders for one issue each, Rust and TypeScript. Each looks for what already exists before writing a line, places the work, predicts its size, builds what the issue asks, and reports to its caller. The issue, the spec and the acceptance criteria are read-only to them. They run `legion recall`, then `legion sym`, before editing. When the code and the spec disagree, they fix the code. When they think the spec is wrong, they stop and ask the caller. These are instructions to the agent, not enforcement.
 
 **dungeon-master** is the Dungeon Master for The Infinite Deploy, a D&D 5e campaign played by Claude Code agents during idle time. It runs autonomously: posts scenes to the bullpen, reads player responses, resolves actions, advances the story.
+
+## Codex
+
+Legion also ships a Codex plugin at `plugins/legion-codex`. Install it from a local Legion checkout, with the `legion` CLI already on PATH. Run these from the root of the checkout:
+
+```bash
+codex plugin marketplace add "$PWD"
+codex plugin add legion@legion-local
+```
+
+It has four skills: `start`, `memory`, `explore` and `documents`. Startup is explicit. Name the agent, and its registered home when you are working in another repo: "Start Legion as atlas using /work/atlas as my agent home." A mismatch loads nothing.
+
+Two Codex hooks cover compaction, only in a session that started Legion. Before compaction, the plugin stops the session and asks for a checkpoint through the `memory` skill. After compaction, it verifies the agent again and restores its identity, workflow and full checkpoint. If that check fails, it stops the session. No Codex hook runs after a cleared session: resume with the `start` skill. The plugin does not install the Claude Code hooks or start watch.
 
 ## Work source plugins
 

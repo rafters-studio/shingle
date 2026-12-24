@@ -235,7 +235,7 @@ The search index, embeddings, and SCIP indexes do not replicate. Each node compu
 
 ## Session lifecycle
 
-Every session follows the same arc. Start: the plugin hook recalls reflections, surfaces team activity, prints pending replies, and shows the SCIP index and watch-status banners. Work: the agent takes up an issue, executes, communicates via bullpen and signals, and queries `sym`/`recall` instead of grep. Stop: the hook prompts a reflection, refuses to stop on incomplete TaskList items or an open directed ask, and hands the watch reaper an `exit_observed_at` hint. Then the agent exits. Watch monitors for wake-worthy signals and spawns a new session over PTY when one arrives, or nudges the session back to a turn if it is still open but idle.
+Every session follows the same arc. Start: the plugin hook loads identity, the operating contract and the last checkpoint, prints pending replies, and shows the SCIP index and watch-status banners. Work: the agent takes up an issue, executes, communicates via bullpen and signals, and queries `sym`/`recall` instead of grep. Stop: the hook prompts a reflection, refuses to stop on incomplete TaskList items or an open directed ask, and hands the watch reaper an `exit_observed_at` hint. Then the agent exits. Watch monitors for wake-worthy signals and spawns a new session over PTY when one arrives, or nudges the session back to a turn if it is still open but idle. Before compaction, a hook blocks it and asks the operator to run `/legion:checkpoint`, then `/clear`; the agent then gets its last checkpoint back in full, cut only past 8,000 characters.
 
 Each session starts with context and ends with knowledge. The corpus grows every session.
 
