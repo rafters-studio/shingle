@@ -33,7 +33,7 @@ const OUT = {
 };
 
 type Block =
-  | { kind: "p"; text: string; code?: string }
+  | { kind: "p"; text: string; code?: string; engine?: true }
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "out"; name: keyof typeof OUT };
 
@@ -52,7 +52,8 @@ const SECTIONS: Sec[] = [
     blocks: [
       {
         kind: "p",
-        text: "smugglr keeps SQLite databases in step: a local file, any service that speaks HTTP-SQL, and Cloudflare D1. One Rust binary. Each row is compared by a 16-byte BLAKE3 hash of its contents, so only rows that changed cross the wire; a large first sync can move as a stash and a retrieve. A row changed in both places stops and is named; nothing is overwritten unless you say so. On a local network where nobody is in charge, smugglr mesh keeps nodes in step as changes happen. Every run prints a record, --json on request, and exits with a code that says what happened. smugglr sync <a> <b> --discover writes nothing and says what two places are and what a sync between them would meet. smugglr exec runs a migration's statements on a place for migratr. smugglr stash and smugglr retrieve, the multi shape, move a person's own devices through signed blobs.",
+        text: "smugglr keeps SQLite databases in step: a local file, any service that speaks HTTP-SQL, and Cloudflare D1. One Rust binary. s50, the default engine, compares each row by a 16-byte BLAKE3 hash of its contents, so only rows that changed cross the wire; a large first sync can move as a stash and a retrieve. On s50, a row changed in both places stops and is named; nothing is overwritten unless you say so. On a local network where nobody is in charge, smugglr mesh keeps nodes in step as changes happen. Every run prints a record, --json on request, and exits with a code that says what happened. smugglr sync <a> <b> --discover writes nothing and says what two places are and what a sync between them would meet. smugglr exec runs a migration's statements on a place for migratr. smugglr stash and smugglr retrieve, the multi shape, move a person's own devices through signed blobs.",
+        engine: true,
       },
     ],
   },
@@ -138,6 +139,7 @@ const SECTIONS: Sec[] = [
           ["last", "The copy whose steering column is further on is kept."],
         ],
       },
+      { kind: "p", text: "These are s50’s rules.", engine: true },
     ],
   },
   {
@@ -206,6 +208,12 @@ const SECTIONS: Sec[] = [
                   <P>
                     {block.text}
                     {block.code && <Code>{block.code}</Code>}
+                    {block.engine && (
+                      <>
+                        {" "}
+                        <a href="/docs/pick-your-engine/">Pick your engine.</a>
+                      </>
+                    )}
                   </P>
                 );
               }

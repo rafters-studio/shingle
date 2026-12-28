@@ -43,7 +43,7 @@ On `s50`, the default engine, smugglr remembers for each pair of places every ke
 
 The table and the two runs above are `s50`. On `2jz-gte`, of two copies that differ, the one further on by the steering column is kept, under every `--sync-mode`; the mode decides only where the values give no order, and under `stop` or `last` one such row halts the whole run before a row is written. `2jz-gte` carries no deletes.
 
-A stopped table holds back only its own rows. Other tables move, and the run exits 4 instead of 3. The sync modes are listed in the [CLI reference](/docs/cli/).
+On `s50`, a stopped table holds back only its own rows. Other tables move, and the run exits 4 instead of 3. The sync modes are listed in the [CLI reference](/docs/cli/).
 
 </ManualSection>
 
@@ -55,7 +55,7 @@ Each write is conditional on the row as smugglr read it. If the row has moved on
 
 <ManualSection id="read-back" note="the hashes must match">
 
-After writing, smugglr reads the rows back. The hash it reads must match the hash it wrote. A row that reads back different keeps its last agreed hash, the run is not done, and it exits 4.
+After writing, smugglr reads the rows back. The hash it reads must match the hash it wrote. A row that reads back different keeps, on `s50`, its last agreed hash, the run is not done, and it exits 4.
 
 </ManualSection>
 
@@ -99,7 +99,7 @@ SQLite’s own `sqlite_*` tables and a place’s internal tables, such as D1’s
 
 <ManualSection id="foreign-keys" note="parents first, children first">
 
-A sync writes rows parents before children, and deletes them children before parents. A place that enforces foreign keys without a cascade takes a parent’s delete only after its children’s, so here the orders go before the customer they belong to. The record lists the tables parents first; the deletes are made in the other order. `smugglr retrieve` and the mesh do not write in this order; only a sync does. A browser sync takes the same order, from the foreign keys of the tab’s own schema. The blocks below come from the command line; none of them was captured from a browser.
+A sync writes rows parents before children, and deletes them children before parents. The deletes are `s50`’s: [`2jz-gte` carries none](/docs/pick-your-engine/). A place that enforces foreign keys without a cascade takes a parent’s delete only after its children’s, so here the orders go before the customer they belong to. The record lists the tables parents first; the deletes are made in the other order. `smugglr retrieve` and the mesh do not write in this order; only a sync does. A browser sync takes the same order, from the foreign keys of the tab’s own schema. The blocks below come from the command line; none of them was captured from a browser.
 
 <WrapCode>{OUT.fk_order_dry}</WrapCode>
 

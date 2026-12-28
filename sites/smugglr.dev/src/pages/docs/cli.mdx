@@ -34,7 +34,7 @@ import OUT from "@/src/smugglr/manual-output.json";
     ],
     [
       "--sync-mode <mode>",
-      "What happens to a row changed on both sides: stop (the default), source, target or last. See Sync modes."
+      "On s50, what happens to a row changed on both sides: stop (the default), source, target or last. See Sync modes."
     ],
     [
       "--table <name>",
@@ -329,7 +329,7 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "max_wire",
-      "The most a first sync may send, in bytes or in units such as \"250 MB\" (decimal). 100 MB when unset."
+      "The most a first sync may send on s50, in bytes or in units such as \"250 MB\" (decimal). 100 MB when unset."
     ],
     [
       "graveyard",
@@ -373,7 +373,7 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "3",
-      "Stopped before writing anything: a row changed in both places, a shape that differs, a table without a primary key, a --discover that finds a sync would stop, a mesh node whose name is taken, or an exec that refuses."
+      "Stopped before writing anything: a row changed in both places (on 2jz-gte, only one whose values give no order), a shape that differs, a table without a primary key, a --discover that finds a sync would stop, a mesh node whose name is taken, or an exec that refuses."
     ],
     [
       "4",
