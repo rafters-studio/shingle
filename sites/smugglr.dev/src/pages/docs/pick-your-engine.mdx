@@ -195,7 +195,7 @@ A row marked deleted in a column of its own, named in `steering`, travels as an 
 
 <ManualSection id="speeds" note="measured, one build">
 
-Two local files of 3,500,000 rows each, one table `orders (id text primary key, body text, updated_at text)`, 309 MB a file, 426 MB with the index. The rows are stamped evenly over 700 days, 5,000 a day. Before each run 20 rows are edited in one file and stamped now. Each figure is the whole command, `smugglr sync laptop/shop.db server/shop.db`, the median of seven runs after one warm-up.
+Two local files of 3,500,000 rows each, one table `orders (id text primary key, body text not null, updated_at text)`, 309 MB a file, 426 MB with the index. The rows are stamped evenly over 700 days, 5,000 a day. Before each run 20 rows are edited in one file and stamped now. Each figure is the whole command, `smugglr sync laptop/shop.db server/shop.db`, the median of seven runs after one warm-up.
 
 <ManualTable
   head={["engine","updated_at indexed","not indexed"]}

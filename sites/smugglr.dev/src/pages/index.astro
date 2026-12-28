@@ -23,6 +23,7 @@ import { smugglrRelease } from "@/src/smugglr/release";
 const LEDE =
   "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 const INSTALL = smugglrRelease.command;
+const INSTALL_WINDOWS = smugglrRelease.platforms.find((p) => p.os === "Windows")?.command ?? "";
 
 // Captured from the smugglr 0.6.5 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
@@ -58,7 +59,7 @@ const SECTIONS: Sec[] = [
   {
     num: "02",
     title: "INSTALL",
-    note: "one binary, two ways",
+    note: "one binary, three ways",
     blocks: [
       {
         kind: "table",
@@ -73,6 +74,11 @@ const SECTIONS: Sec[] = [
             "install.sh",
             INSTALL,
             "The latest release’s binary in ~/.local/bin/smugglr, on Linux and macOS, x86_64 or aarch64",
+          ],
+          [
+            "install.ps1",
+            INSTALL_WINDOWS,
+            "The latest release’s smugglr.exe in $HOME\\.local\\bin, on Windows x86_64, in Windows PowerShell 5.1 or PowerShell 7",
           ],
         ],
       },

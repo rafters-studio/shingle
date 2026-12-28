@@ -28,7 +28,7 @@ const drawing = engine === "s50" ? fallback : cursor;
   <div set:html={drawing} />
   <figcaption>
     <p><Code>{engine}</Code></p>
-    <p><slot /></p>
+    <slot />
   </figcaption>
 </figure>
 

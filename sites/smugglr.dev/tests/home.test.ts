@@ -41,6 +41,13 @@ describe("home page, built", () => {
     expect(text).toContain("$env:SMUGGLR_VERSION");
   });
 
+  it("lists all three ways in the summary's install section", () => {
+    const section = text.slice(text.indexOf("## 02 INSTALL"), text.indexOf("## 03 PLACES"));
+    for (const way of ["three ways", "Release archive", "install.sh", "install.ps1", "irm https://smugglr.dev/install.ps1 | iex"]) {
+      expect(section).toContain(way);
+    }
+  });
+
   it("links the release's five archives and claims no missing checksum", () => {
     const files = [
       "smugglr-aarch64-apple-darwin.tar.gz",
