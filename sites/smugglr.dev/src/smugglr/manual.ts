@@ -32,8 +32,10 @@ export const manualPages: ManualPage[] = [
       { num: "07", id: "first-sync", title: "The first sync" },
       { num: "08", id: "shapes", title: "Shapes before rows" },
       { num: "09", id: "ignored", title: "What it never touches" },
-      { num: "10", id: "mesh", title: "How a change travels in a mesh" },
-      { num: "11", id: "limits", title: "What it does not cover" },
+      { num: "10", id: "foreign-keys", title: "Foreign keys" },
+      { num: "11", id: "dates", title: "Dates in the steering column" },
+      { num: "12", id: "mesh", title: "How a change travels in a mesh" },
+      { num: "13", id: "limits", title: "What it does not cover" },
     ],
   },
   {
@@ -51,7 +53,19 @@ export const manualPages: ManualPage[] = [
       { num: "08", id: "config", title: "Config" },
       { num: "09", id: "exit-codes", title: "Exit codes" },
       { num: "10", id: "record", title: "The record" },
-      { num: "11", id: "not-built", title: "Not in 0.6.4" },
+      { num: "11", id: "not-built", title: "Not in 0.6.5" },
+    ],
+  },
+  {
+    route: "/docs/pick-your-engine/",
+    num: "04",
+    label: "Pick your engine",
+    sections: [
+      { num: "01", id: "choice", title: "The choice" },
+      { num: "02", id: "turn-on", title: "Turn it on" },
+      { num: "03", id: "last-sync", title: "last_sync" },
+      { num: "04", id: "limits", title: "What 2jz-gte does not do" },
+      { num: "05", id: "speeds", title: "Speeds" },
     ],
   },
 ];

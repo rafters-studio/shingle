@@ -43,6 +43,15 @@ const { release: r, id = r.product } = Astro.props;
             </CardHeader>
             <CardContent>
               <Container as="article" gap="2">
+                {platform.command && (
+                  <>
+                    <InstallLine
+                      command={platform.command}
+                      id={`${id}-${platform.os.toLowerCase()}-install`}
+                    />
+                    {platform.note && <p>{platform.note}</p>}
+                  </>
+                )}
                 {platform.builds.map((build) => (
                   <p>
                     <a href={`${r.downloads}${build.file}`} title={build.file}>

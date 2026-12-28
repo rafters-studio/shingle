@@ -21,10 +21,11 @@ import MANUAL from "@/src/smugglr/manual-output.json";
 import { smugglrRelease } from "@/src/smugglr/release";
 
 const LEDE =
-  "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
+  "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 const INSTALL = smugglrRelease.command;
+const INSTALL_WINDOWS = smugglrRelease.platforms.find((p) => p.os === "Windows")?.command ?? "";
 
-// Captured from the smugglr 0.6.4 release binary by scripts/capture-manual.sh; never typed.
+// Captured from the smugglr 0.6.5 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
   moved_dry: MANUAL.moved_dry,
   moved_json: MANUAL.moved_json,
@@ -32,7 +33,7 @@ const OUT = {
 };
 
 type Block =
-  | { kind: "p"; text: string; code?: string }
+  | { kind: "p"; text: string; code?: string; engine?: true }
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "out"; name: keyof typeof OUT };
 
@@ -51,14 +52,15 @@ const SECTIONS: Sec[] = [
     blocks: [
       {
         kind: "p",
-        text: "smugglr keeps SQLite databases in step: a local file, any service that speaks HTTP-SQL, and Cloudflare D1. One Rust binary. Each row is compared by a 16-byte BLAKE3 hash of its contents, so only rows that changed cross the wire; a large first sync can move as a stash and a retrieve. A row changed in both places stops and is named; nothing is overwritten unless you say so. On a local network where nobody is in charge, smugglr mesh keeps nodes in step as changes happen. Every run prints a record, --json on request, and exits with a code that says what happened. smugglr sync <a> <b> --discover writes nothing and says what two places are and what a sync between them would meet. smugglr exec runs a migration's statements on a place for migratr. smugglr stash and smugglr retrieve, the multi shape, move a person's own devices through signed blobs.",
+        text: "smugglr keeps SQLite databases in step: a local file, any service that speaks HTTP-SQL, and Cloudflare D1. One Rust binary. s50, the default engine, compares each row by a 16-byte BLAKE3 hash of its contents, so only rows that changed cross the wire; a large first sync can move as a stash and a retrieve. On s50, a row changed in both places stops and is named; nothing is overwritten unless you say so. On a local network where nobody is in charge, smugglr mesh keeps nodes in step as changes happen. Every run prints a record, --json on request, and exits with a code that says what happened. smugglr sync <a> <b> --discover writes nothing and says what two places are and what a sync between them would meet. smugglr exec runs a migration's statements on a place for migratr. smugglr stash and smugglr retrieve, the multi shape, move a person's own devices through signed blobs.",
+        engine: true,
       },
     ],
   },
   {
     num: "02",
     title: "INSTALL",
-    note: "one binary, two ways",
+    note: "one binary, three ways",
     blocks: [
       {
         kind: "table",
@@ -74,6 +76,11 @@ const SECTIONS: Sec[] = [
             INSTALL,
             "The latest release’s binary in ~/.local/bin/smugglr, on Linux and macOS, x86_64 or aarch64",
           ],
+          [
+            "install.ps1",
+            INSTALL_WINDOWS,
+            "The latest release’s smugglr.exe in $HOME\\.local\\bin, on Windows x86_64, in Windows PowerShell 5.1 or PowerShell 7",
+          ],
         ],
       },
     ],
@@ -81,7 +88,7 @@ const SECTIONS: Sec[] = [
   {
     num: "03",
     title: "PLACES",
-    note: "one engine, every place",
+    note: "one binary, every place",
     blocks: [
       {
         kind: "table",
@@ -132,6 +139,7 @@ const SECTIONS: Sec[] = [
           ["last", "The copy whose steering column is further on is kept."],
         ],
       },
+      { kind: "p", text: "These are s50’s rules.", engine: true },
     ],
   },
   {
@@ -163,7 +171,7 @@ const SECTIONS: Sec[] = [
     blocks: [
       {
         kind: "p",
-        text: "Direct and mesh syncs exist in 0.6.4: --sync-type hub and multi are refused as not built yet, and stash and retrieve are the multi shape as commands. smugglr sends no credentials to an HTTP-SQL place. A first sync cannot see deletes. A mesh node that restarts can be taken by the others for a second machine under its name (#684).",
+        text: "Direct and mesh syncs exist in 0.6.5: --sync-type hub and multi are refused as not built yet, and stash and retrieve are the multi shape as commands. smugglr sends no credentials to an HTTP-SQL place. A first sync cannot see deletes.",
       },
     ],
   },
@@ -200,6 +208,12 @@ const SECTIONS: Sec[] = [
                   <P>
                     {block.text}
                     {block.code && <Code>{block.code}</Code>}
+                    {block.engine && (
+                      <>
+                        {" "}
+                        <a href="/docs/pick-your-engine/">Pick your engine.</a>
+                      </>
+                    )}
                   </P>
                 );
               }

@@ -30,8 +30,22 @@ describe("home page, built", () => {
     const line = "curl -fsSL https://smugglr.dev/install | bash";
     expect(text).toContain(line);
     expect(html).toContain(`data-install="${line}"`);
-    expect(text).toContain("Install smugglr v0.6.4");
+    expect(text).toContain("Install smugglr v0.6.5");
     expect(text).not.toContain("cargo install");
+  });
+
+  it("shows the Windows one-line install beside the zip", () => {
+    const line = "irm https://smugglr.dev/install.ps1 | iex";
+    expect(html).toContain(`data-install="${line}"`);
+    expect(text).toContain(line);
+    expect(text).toContain("$env:SMUGGLR_VERSION");
+  });
+
+  it("lists all three ways in the summary's install section", () => {
+    const section = text.slice(text.indexOf("## 02 INSTALL"), text.indexOf("## 03 PLACES"));
+    for (const way of ["three ways", "Release archive", "install.sh", "install.ps1", "irm https://smugglr.dev/install.ps1 | iex"]) {
+      expect(section).toContain(way);
+    }
   });
 
   it("links the release's five archives and claims no missing checksum", () => {
@@ -43,9 +57,9 @@ describe("home page, built", () => {
       "smugglr-x86_64-pc-windows-msvc.zip",
     ];
     for (const file of files) {
-      expect(html).toContain(`href="https://github.com/rafters-studio/smugglr/releases/download/v0.6.4/${file}"`);
+      expect(html).toContain(`href="https://github.com/rafters-studio/smugglr/releases/download/v0.6.5/${file}"`);
     }
-    expect(html).toContain('href="https://github.com/rafters-studio/smugglr/releases/tag/v0.6.4"');
+    expect(html).toContain('href="https://github.com/rafters-studio/smugglr/releases/tag/v0.6.5"');
     expect(text).not.toMatch(/no checksum/i);
   });
 

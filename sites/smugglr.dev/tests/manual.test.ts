@@ -52,8 +52,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.4 from the changelog copy", () => {
-    expect(version).toBe("0.6.4");
+  it("reads 0.6.5 from the changelog copy", () => {
+    expect(version).toBe("0.6.5");
   });
 
   for (const route of routes) {
@@ -92,7 +92,7 @@ describe("manual pages", () => {
     });
   }
 
-  it("/docs/ lists the three manual pages", () => {
+  it("/docs/ lists the four manual pages", () => {
     const hrefs = article("docs").filter((e) => e.name === "a").map((a) => a.attributes["href"]);
     expect(hrefs).toEqual(routes);
   });
@@ -103,8 +103,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.4] - 2026-11-11");
-    expect(copy).toContain("## [0.6.4] - 2026-11-11");
+    expect(headings).toContain("[0.6.5] - 2026-12-28");
+    expect(copy).toContain("## [0.6.5] - 2026-12-28");
   });
 
   it("is listed in llms.txt", () => {
@@ -116,7 +116,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.4 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.6.5 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -134,7 +134,7 @@ describe("what 0.6.4 does, in llms.txt and llms-full.txt", () => {
 
   it("does not show smugglr sync --migratr as the way to migrate", () => {
     // The changelog copies are the record of releases and may name it; no other page does.
-    const pages = ["", "docs", "docs/cli", "docs/get-started", "docs/how-smugglr-decides", "migratr", "migratr/cli", "migratr/migrations", "migratr/library"];
+    const pages = ["", "docs", "docs/cli", "docs/get-started", "docs/how-smugglr-decides", "docs/pick-your-engine", "migratr", "migratr/cli", "migratr/migrations", "migratr/library"];
     for (const page of pages) {
       expect(readFileSync(join(dist, page, "index.html"), "utf8"), page).not.toContain("--migratr");
     }
@@ -234,6 +234,44 @@ describe("retired pages", () => {
       `/migratr/install ${migratr} 302`,
       `/migratr/install.sh ${migratr} 302`,
     ]);
+  });
+});
+
+describe("the Windows installer redirect", () => {
+  it("sends /install.ps1 to install.ps1 on main", () => {
+    const lines = readFileSync(join(dist, "_redirects"), "utf8").split("\n");
+    expect(lines).toContain(
+      "/install.ps1  https://raw.githubusercontent.com/rafters-studio/smugglr/main/install.ps1  302",
+    );
+  });
+});
+
+describe("text 0.6.5 made untrue", () => {
+  for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli", "docs/pick-your-engine"]) {
+    it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
+      const body = readFileSync(join(dist, page, "index.html"), "utf8");
+      expect(body).not.toContain("0.6.4");
+      expect(body).not.toContain("#684");
+    });
+  }
+
+  it("get-started names tag v0.6.5 and gives the Windows line", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("tag v0.6.5");
+    expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
+  });
+});
+
+describe("engine names", () => {
+  it("no built page or llms file says b48", () => {
+    const files = readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => /\.(html|txt)$/.test(f));
+    for (const file of files) expect(readFileSync(join(dist, file), "utf8"), file).not.toContain("b48");
+  });
+
+  it("shows both drawings, each with a text alternative", () => {
+    const drawings = article("docs/pick-your-engine").filter((e) => e.name === "svg" && e.attributes["role"] === "img");
+    expect(drawings).toHaveLength(2);
+    for (const svg of drawings) expect(svg.attributes["aria-label"]).toBeTruthy();
   });
 });
 
