@@ -130,12 +130,10 @@
       "description": "smugglr sync has two engines, s50 and 2jz-gte: when to pick each, what each reads and keeps, and what 2jz-gte does not do.",
       "sections": [
         "01 The choice",
-        "02 s50",
-        "03 2jz-gte",
-        "04 Turn it on",
-        "05 last_sync",
-        "06 What 2jz-gte does not do",
-        "07 Speeds"
+        "02 Turn it on",
+        "03 last_sync",
+        "04 What 2jz-gte does not do",
+        "05 Speeds"
       ],
       "blocks": [
         "ls_first",

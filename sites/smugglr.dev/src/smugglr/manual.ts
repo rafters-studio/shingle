@@ -62,12 +62,10 @@ export const manualPages: ManualPage[] = [
     label: "Pick your engine",
     sections: [
       { num: "01", id: "choice", title: "The choice" },
-      { num: "02", id: "s50", title: "s50" },
-      { num: "03", id: "2jz-gte", title: "2jz-gte" },
-      { num: "04", id: "turn-on", title: "Turn it on" },
-      { num: "05", id: "last-sync", title: "last_sync" },
-      { num: "06", id: "limits", title: "What 2jz-gte does not do" },
-      { num: "07", id: "speeds", title: "Speeds" },
+      { num: "02", id: "turn-on", title: "Turn it on" },
+      { num: "03", id: "last-sync", title: "last_sync" },
+      { num: "04", id: "limits", title: "What 2jz-gte does not do" },
+      { num: "05", id: "speeds", title: "Speeds" },
     ],
   },
 ];

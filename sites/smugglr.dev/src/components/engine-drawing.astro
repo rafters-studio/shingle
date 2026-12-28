@@ -1,17 +1,18 @@
 ---
 /**
- * A line drawing of an engine, inline so it takes the page's colours: it draws
+ * A line drawing of an engine over its name and its short lines, inline so it takes the page's colours: it draws
  * in currentColor, and its fills take --paper, set here to the page's ground.
  * It fits its column at every width.
  *
- * @cognitive-load 2/10 - A picture beside one or two lines; nothing to operate
+ * @cognitive-load 2/10 - A picture over a name and one or two lines; nothing to operate
  * @accessibility The drawing carries role="img" and its own aria-label
  * @semantic-meaning Tells the two engines apart at a glance
  *
  * @usage-patterns
- * DO: Use on the engine page, one drawing under the engine's heading
+ * DO: Use on the engine page, the two side by side at the top
  * NEVER: Edit the drawing files; they are the operator's
  */
+import { Code } from "@/components/ui/typography.astro";
 import cursor from "@/src/smugglr/drawings/cursor.svg?raw";
 import fallback from "@/src/smugglr/drawings/default.svg?raw";
 
@@ -23,12 +24,28 @@ const { engine } = Astro.props;
 const drawing = engine === "s50" ? fallback : cursor;
 ---
 
-<div class="engine-drawing" set:html={drawing} />
+<figure class="engine-drawing">
+  <div set:html={drawing} />
+  <figcaption>
+    <p><Code>{engine}</Code></p>
+    <p><slot /></p>
+  </figcaption>
+</figure>
 
 <style>
   .engine-drawing {
     --paper: var(--background);
-    max-width: 36rem;
+    margin: 0;
+    min-width: 0;
+  }
+
+  /* Side by side, both drawings get the taller one's box, so the names line up. */
+  @media (min-width: 40rem) {
+    .engine-drawing > div {
+      aspect-ratio: 754 / 678;
+      display: grid;
+      align-items: end;
+    }
   }
 
   .engine-drawing :global(svg) {

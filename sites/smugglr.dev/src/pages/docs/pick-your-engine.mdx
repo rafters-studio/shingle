@@ -7,8 +7,18 @@ layout: "../../layouts/Manual.astro"
 import ManualSection from "@/src/components/ManualSection.astro";
 import ManualTable from "@/src/components/ManualTable.astro";
 import EngineDrawing from "@/components/engine-drawing.astro";
+import Grid from "@/components/ui/grid.astro";
 import WrapCode from "@/components/wrap-code.astro";
 import OUT from "@/src/smugglr/manual-output.json";
+
+<Grid id="engines" columns={{ base: 1, sm: 2 }} gap="6" padding="0">
+<EngineDrawing engine="s50">
+Reads every row of both places on every run and keeps a hash for each. Carries deletes. It runs when the config names no engine.
+</EngineDrawing>
+<EngineDrawing engine="2jz-gte">
+Keeps one date per table and asks each place for the rows from the day before it. Carries no deletes. It runs only when the config names it.
+</EngineDrawing>
+</Grid>
 
 <ManualSection id="choice" note="engine, in the config">
 
@@ -50,22 +60,6 @@ If you use `DELETE`, stay on `s50`.
     ]
   ]}
 />
-
-</ManualSection>
-
-<ManualSection id="s50" note="every row, every run">
-
-<EngineDrawing engine="s50" />
-
-Reads every row of both places on every run and keeps a hash for each. Carries deletes. It runs when the config names no engine.
-
-</ManualSection>
-
-<ManualSection id="2jz-gte" note="one date per table">
-
-<EngineDrawing engine="2jz-gte" />
-
-Keeps one date per table and asks each place for the rows from the day before it. Carries no deletes. It runs only when the config names it.
 
 </ManualSection>
 
