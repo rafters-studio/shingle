@@ -21,7 +21,7 @@ import MANUAL from "@/src/smugglr/manual-output.json";
 import { smugglrRelease } from "@/src/smugglr/release";
 
 const LEDE =
-  "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
+  "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 const INSTALL = smugglrRelease.command;
 const INSTALL_WINDOWS = smugglrRelease.platforms.find((p) => p.os === "Windows")?.command ?? "";
 
