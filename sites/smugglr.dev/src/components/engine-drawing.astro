@@ -1,0 +1,39 @@
+---
+/**
+ * A line drawing of an engine, inline so it takes the page's colours: it draws
+ * in currentColor, and its fills take --paper, set here to the page's ground.
+ * It fits its column at every width.
+ *
+ * @cognitive-load 2/10 - A picture beside one or two lines; nothing to operate
+ * @accessibility The drawing carries role="img" and its own aria-label
+ * @semantic-meaning Tells the two engines apart at a glance
+ *
+ * @usage-patterns
+ * DO: Use on the engine page, one drawing under the engine's heading
+ * NEVER: Edit the drawing files; they are the operator's
+ */
+import cursor from "@/src/smugglr/drawings/cursor.svg?raw";
+import fallback from "@/src/smugglr/drawings/default.svg?raw";
+
+interface Props {
+  engine: "s50" | "2jz-gte";
+}
+
+const { engine } = Astro.props;
+const drawing = engine === "s50" ? fallback : cursor;
+---
+
+<div class="engine-drawing" set:html={drawing} />
+
+<style>
+  .engine-drawing {
+    --paper: var(--background);
+    max-width: 36rem;
+  }
+
+  .engine-drawing :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

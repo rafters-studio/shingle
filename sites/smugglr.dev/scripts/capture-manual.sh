@@ -144,6 +144,49 @@ sqlite3 laptop/shop.db "insert into customers values ('c1','ada');"
 begin fk_settled; run 'smugglr sync laptop/shop.db server/shop.db'; status
 begin fk_settled_again; run 'smugglr sync laptop/shop.db server/shop.db'; status
 
+# ---- the 2jz-gte engine: one date per table, last_sync, kept in the config
+mknotes() { sqlite3 "$1" "create table notes (id text primary key, body text not null, updated_at text);"; }
+NOTES="insert into notes values ('n1','one','2026-12-20T09:00:00.000Z'),('n2','two','2026-12-21T09:00:00.000Z'),('n3','three','2026-12-22T09:00:00.000Z');"
+twoj() { printf 'engine = "2jz-gte"\nsteering = "updated_at"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"; }
+CFG='config/smugglr/config.toml'
+
+scene lastsync; mkdir laptop server; mknotes laptop/shop.db; mknotes server/shop.db
+sqlite3 laptop/shop.db "$NOTES"; twoj
+begin ls_first;  run 'smugglr sync laptop/shop.db server/shop.db'
+begin ls_config; run "sed \"s#\$PWD#.#g\" $CFG"
+sqlite3 server/shop.db "insert into notes values ('n0','late','2026-12-01T09:00:00.000Z');"
+begin ls_behind; run 'smugglr sync laptop/shop.db server/shop.db'
+begin ls_back;   run "sed -i.bak 's/^notes = .*/notes = \"2026-12-01T00:00:00.000Z\"/' $CFG"; run 'smugglr sync laptop/shop.db server/shop.db'
+sqlite3 server/shop.db "insert into notes values ('n00','later still','2026-11-01T09:00:00.000Z');"
+begin ls_remove; run "sed -i.bak '/^notes = /d' $CFG"; run 'smugglr sync laptop/shop.db server/shop.db'
+
+# ---- the 2jz-gte engine carries no deletes
+scene nodelete; mkdir laptop server; mknotes laptop/shop.db; mknotes server/shop.db
+sqlite3 laptop/shop.db "$NOTES"; twoj
+quiet 'smugglr sync laptop/shop.db server/shop.db'
+sqlite3 laptop/shop.db "delete from notes where id in ('n1','n3');"
+begin del_sync; run 'smugglr sync laptop/shop.db server/shop.db'
+run 'sqlite3 laptop/shop.db "select id from notes order by id"'; run 'sqlite3 server/shop.db "select id from notes order by id"'
+sqlite3 laptop/shop.db "insert into notes values ('n4','four',null);"
+begin del_whole; run 'smugglr sync laptop/shop.db server/shop.db'
+run 'sqlite3 laptop/shop.db "select id from notes order by id"'
+
+# ---- dates in a steering column: day first, with and without format
+scene dates; mkdir laptop server
+for d in laptop server; do sqlite3 $d/shop.db "create table notes (id text primary key, body text not null, modified text);"; done
+sqlite3 laptop/shop.db "insert into notes values ('n1','laptop edit','03/04/2026');"
+sqlite3 server/shop.db "insert into notes values ('n1','server edit','20/03/2026');"
+printf 'engine = "2jz-gte"\nsteering = "modified"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"
+begin date_noformat; run 'smugglr sync laptop/shop.db server/shop.db'; status
+printf 'engine = "2jz-gte"\nsteering = "modified"\nformat = "%%d/%%m/%%Y"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"
+begin date_format; run 'smugglr sync laptop/shop.db server/shop.db'; run 'sqlite3 server/shop.db "select * from notes"'
+sqlite3 laptop/shop.db "insert into notes values ('n2','new','2026-04-05');"
+begin date_misfit; run 'smugglr sync laptop/shop.db server/shop.db'
+printf 'steering = "modified"\nformat = "%%H:%%M"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"
+begin date_badformat; run "smugglr sync laptop/shop.db server/shop.db 2>&1 | sed \"s#\$PWD#.#g\""
+printf 'engine = "fast"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"
+begin engine_unknown; run "smugglr sync laptop/shop.db server/shop.db 2>&1 | sed \"s#\$PWD#.#g\""
+
 # ---- discover, exec and the version
 scene discover; mkdir laptop server
 for d in laptop server; do mkshop $d/shop.db; done

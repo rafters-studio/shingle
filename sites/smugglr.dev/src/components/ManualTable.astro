@@ -12,9 +12,11 @@ import { Code } from '@/components/ui/typography.astro';
 interface Props {
   head: string[];
   rows: string[][];
+  /** The first column is prose, not names to be set as code. */
+  plain?: boolean;
 }
 
-const { head, rows } = Astro.props;
+const { head, rows, plain = false } = Astro.props;
 ---
 
 <Table>
@@ -28,7 +30,7 @@ const { head, rows } = Astro.props;
       rows.map((row) => (
         <tr class={tableRowClasses}>
           {row.map((cell, i) => (
-            <td class={tableCellClasses}>{i === 0 ? <Code>{cell}</Code> : cell}</td>
+            <td class={tableCellClasses}>{i === 0 && !plain ? <Code>{cell}</Code> : cell}</td>
           ))}
         </tr>
       ))

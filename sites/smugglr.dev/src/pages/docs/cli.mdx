@@ -91,6 +91,8 @@ A sync writes a parent’s rows before its children’s, so a place that enforce
   ]}
 />
 
+These are `s50`’s rules. On `2jz-gte` the copy further on by the steering column is kept under every mode; the mode decides only where the values give no order. See [Pick your engine](/docs/pick-your-engine/).
+
 Without a steering column, `last` is refused before anything is read:
 
 <WrapCode>{OUT.last_nosteer}</WrapCode>
@@ -256,7 +258,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.7.0. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.5. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -323,7 +325,7 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "steering",
-      "The steering column, by name, for all tables. A table can set its own under [tables.<name>]. --sync-mode last needs it."
+      "The steering column, by name, for all tables. A table can set its own under [tables.<name>]. --sync-mode last needs it. On 2jz-gte it may name several columns, comma-separated."
     ],
     [
       "max_wire",
@@ -335,10 +337,22 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "engine",
-      "What smugglr sync compares with: b48, the default, or 2jz-gte. b48 reads every row of both places on every run and keeps a hash for each. 2jz-gte keeps one cursor per table, the furthest steering value it has seen, and with a cursor reads only the rows at or past it; steering may name several columns, comma-separated. 2jz-gte carries no deletes: a row removed with DELETE is not removed from the other place, and may be copied back. Two defects are open: it does not always say what a run did (smugglr#703), and a row whose steering columns are all NULL is never read once a cursor is held (smugglr#705). Any other name exits 2, naming both engines."
+      "s50 when unset. What smugglr sync compares with: s50 or 2jz-gte. s50 reads every row of both places on every run and keeps a hash for each. 2jz-gte keeps one date per table and carries no deletes. Any other name exits 2, naming both."
+    ],
+    [
+      "format",
+      "None when unset. How the steering column’s text writes a date, in strftime notation, for all tables or under [tables.<name>]. Needed for any text but YYYY-MM-DD, alone or with a time and a zone, and a UUIDv7."
+    ],
+    [
+      "last_sync",
+      "None until smugglr writes it. 2jz-gte’s date for each table, under a heading for the two places: the furthest steering value either place held, in UTC to the millisecond. Written after a run that is done; the rest of the file is left as you wrote it. Set it back to read rows from there again, or remove it to read every row."
     ]
   ]}
 />
+
+[Pick your engine](/docs/pick-your-engine/) says when to name `2jz-gte`, how to read `last_sync` and what the engine does not do. [Dates in the steering column](/docs/how-smugglr-decides/#dates) says which text is read with no `format`.
+
+<WrapCode>{OUT.engine_unknown}</WrapCode>
 
 <WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\""}</WrapCode>
 
@@ -355,7 +369,7 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "2",
-      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
+      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
     ],
     [
       "3",

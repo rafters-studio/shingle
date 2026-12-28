@@ -1,6 +1,6 @@
 import type { InstallRelease } from "@/components/install.types";
 
-const version = "0.7.0";
+const version = "0.6.5";
 
 /** smugglr's current release, as its GitHub release page lists it. */
 export const smugglrRelease: InstallRelease = {
