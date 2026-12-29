@@ -332,6 +332,37 @@ describe("what a web page needs before the example runs", () => {
   });
 });
 
+describe("the config settings tables", () => {
+  it("have, between them, a row for every setting smugglr 0.6.7's config reads but [migratr]'s", () => {
+    const keys = new Set<string>();
+    const tables = article("docs/cli").filter((e) => e.name === "table");
+    // The general table and the mesh section's own.
+    // ultrahtml leaves part of a header cell's class attribute in its text, so a header is read by its end.
+    const headed = (table: ElementNode, header: string): boolean => {
+      let found = false;
+      walkSync(table, (n: Node) => {
+        if (n.type === ELEMENT_NODE && n.name === "th" && text(n).endsWith(header)) found = true;
+      });
+      return found;
+    };
+    for (const table of tables.filter((t) => headed(t, "what it sets") || headed(t, "default"))) {
+      walkSync(table, (n: Node) => {
+        if (n.type === ELEMENT_NODE && n.name === "code") keys.add(text(n));
+      });
+    }
+    // crates/smugglr/src/config.rs at v0.6.7, and last_sync, which 2jz-gte writes.
+    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "[migratr] dir", "[migratr] safe"];
+    // Left out on purpose: the site does not show the migratr carry in smugglr sync.
+    const leftOut = ["[migratr] dir", "[migratr] safe"];
+    expect([...keys].sort()).toEqual(read.filter((key) => !leftOut.includes(key)).sort());
+  });
+
+  it("links the mesh section from under the general table", () => {
+    const link = article("docs/cli").find((e) => e.name === "a" && e.attributes["href"] === "#mesh" && text(e) === "Mesh");
+    expect(link).toBeDefined();
+  });
+});
+
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");
