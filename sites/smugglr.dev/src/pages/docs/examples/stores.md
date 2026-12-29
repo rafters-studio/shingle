@@ -1,7 +1,7 @@
 ---
 layout: "../../../layouts/Manual.astro"
 title: "stores"
-description: "Two stores on one tab's database. todos is a zustand store and notes a nanostores map, and each is a view on the table of its name. The tab syncs with the Worker in [hono-tab](../hono-tab/README.md), so an item set in a store reaches D1, and a row changed there reaches the store."
+description: "Two stores on one tab's database. todos is a zustand store and notes a nanostores map, and each is a view on the table of its name. The tab syncs with the Worker in hono-tab, so an item set in a store reaches D1, and a row changed there reaches the store."
 source: "https://github.com/rafters-studio/smugglr/blob/v0.6.7/examples/stores/README.md"
 tag: "v0.6.7"
 lead: false

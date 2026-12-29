@@ -65,6 +65,13 @@ describe("docs copied from the smugglr repo", () => {
     ]);
   });
 
+  it("describes no copy with a Markdown link", () => {
+    for (const copy of all) {
+      const description = /^description: (.+)$/m.exec(readFileSync(copy.file, "utf8"))?.[1] ?? "";
+      expect(description, copy.route).not.toMatch(/\]\(|\]\[/);
+    }
+  });
+
   for (const copy of all) {
     it(`${copy.route} comes from the release tag the manual names`, () => {
       expect(copy.tag).toBe(tag);

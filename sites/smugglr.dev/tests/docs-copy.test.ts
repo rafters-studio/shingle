@@ -39,6 +39,12 @@ describe("the description", () => {
     expect(lead(body)).toBe("What it is.");
   });
 
+  it("keeps a link's text and drops where it goes", () => {
+    const body = "Syncs with [hono-tab](../hono-tab/README.md), [the\n`engine`][ref] and ![a drawing](x.svg).\n";
+    expect(lead(body)).toBe("Syncs with hono-tab, the engine and a drawing.");
+    expect(lead("Calls `ops[name](row)` once.\n")).toBe("Calls ops[name](row) once.");
+  });
+
   it("is plain text on one line, without inline code marks", () => {
     expect(lead("Keeps `smugglr mesh`\nin step.\n")).toBe("Keeps smugglr mesh in step.");
   });

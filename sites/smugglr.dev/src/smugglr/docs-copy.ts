@@ -44,7 +44,8 @@ export function splitTitle(text: string, path: string): { title: string; body: s
  * The first paragraph that says what the page is, as plain text on one line:
  * not a code block, a table, a heading, a line that only introduces what
  * follows (ending in ":"), or a "Status:" line about the doc. Inline code
- * marks are dropped, since the description is shown as plain text.
+ * marks are dropped and a link is its text alone, since the description is
+ * shown as plain text.
  */
 export function lead(body: string): string {
   const paragraph = body
@@ -59,7 +60,11 @@ export function lead(body: string): string {
         !p.startsWith("Status:") &&
         !p.endsWith(":"),
     );
-  return (paragraph ?? "").replace(/`/g, "").replace(/\s+/g, " ");
+  return (paragraph ?? "")
+    // A code span is matched first, so brackets written inside one stay.
+    .replace(/(`+[^`]*`+)|!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, (_, code, text) => code ?? text)
+    .replace(/`/g, "")
+    .replace(/\s+/g, " ");
 }
 
 /** Whether a page in src/pages/docs/ is a copy this script wrote: its source is the smugglr repo. */

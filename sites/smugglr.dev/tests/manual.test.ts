@@ -324,6 +324,14 @@ describe("relative links", () => {
   });
 });
 
+describe("what a web page needs before the example runs", () => {
+  it("get-started gives both cross-origin isolation headers", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("Cross-Origin-Opener-Policy: same-origin");
+    expect(body).toContain("Cross-Origin-Embedder-Policy: require-corp");
+  });
+});
+
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");

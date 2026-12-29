@@ -159,6 +159,10 @@ A web app keeps its own SQLite database in the browser with the [`smugglr`](http
 
 smugglr ships no server. `examples/hono-tab` in the smugglr repo is one service: a Hono Worker over D1 that answers for the signed-in person's rows. The app points at it with an endpoint and the person's session.
 
+The page must be cross-origin isolated, which SQLite’s storage in the browser needs. Serve it with these two headers:
+
+<WrapCode>{"Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp"}</WrapCode>
+
 <WrapCode>{"import { open } from 'smugglr';\n\nconst db = await open({\n  endpoint: 'https://app.example/place',\n  headers: { authorization: `Bearer ${session}` },\n  schema: SCHEMA,\n});"}</WrapCode>
 
 The database is still there on the next page load, and `schema` runs on each `open()`, so write it to be run again, with `CREATE TABLE IF NOT EXISTS`.
