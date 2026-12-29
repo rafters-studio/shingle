@@ -53,13 +53,13 @@ const ways: Way[] = [
   },
   {
     name: "Web to host",
-    text: "A web app keeps its own SQLite database in the browser tab and syncs it with a service the app runs. The service answers for the rows that belong to the signed-in user. smugglr ships no server; the smugglr repo has an example service. The `@smugglr/web` package is not on npm yet; it comes from the smugglr repo.",
-    command: "const tab = await open({ endpoint, headers, schema });\nawait tab.sync();",
+    text: "A web app keeps its own SQLite database in the browser and syncs it with a service the app runs. The service answers for the rows that belong to the signed-in user. smugglr ships no server; the smugglr repo has an example service. The `@smugglr/web` package is not on npm yet; it comes from the smugglr repo.",
+    command: "const db = await open({ endpoint, headers, schema });\nawait db.sync();",
     shape: "chain",
-    places: ["Browser tab", "Your service", "Hub database"],
+    places: ["Web app", "Your service", "Hub database"],
     between: "changed rows",
-    label: "Web to host: the browser tab, the app's service and the hub database, changed rows crossing both ways at each step",
-    docs: { href: "/docs/get-started/#web", text: "A browser tab and its service" },
+    label: "Web to host: the web app, the app's service and the hub database, changed rows crossing both ways at each step",
+    docs: { href: "/docs/get-started/#web", text: "A web app and its service" },
   },
   {
     name: "Stash and retrieve",

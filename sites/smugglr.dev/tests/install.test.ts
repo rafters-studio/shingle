@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The home page's install section, "Run it, or build it in", checked against
+ * The home page's install section, one command for how you will use smugglr, checked against
  * the built page and against what the build read (.astro/install-data.json,
  * written by src/install/data.ts from the GitHub releases and crates.io).
  */
@@ -30,6 +30,7 @@ const text = decode(section.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
 
 const unix = ["curl -fsSL https://smugglr.dev/install | bash", "curl -fsSL https://smugglr.dev/migratr/install | bash"];
 const windows = ["irm https://smugglr.dev/install.ps1 | iex", "irm https://smugglr.dev/migratr/install.ps1 | iex"];
+const rowsOf = (s: string) => [...s.matchAll(/data-install="([^"]*)"/g)].map((m) => decode(m[1] ?? ""));
 const crates = [
   "smugglr-sync",
   "migratr",
@@ -43,38 +44,47 @@ describe("home install section", () => {
     expect(section.match(/<h2[^>]*>/g)).toHaveLength(1);
   });
 
-  it("has the tabs macOS and Linux, then Windows (PowerShell)", () => {
+  it("asks how you will use it: Command line, Rust, Web", () => {
     const tabs = [...section.matchAll(/role="tab"[^>]*>\s*([^<]+?)\s*</g)].map((m) => m[1]);
-    expect(tabs).toEqual(["macOS and Linux", "Windows (PowerShell)"]);
+    expect(tabs).toEqual(["Command line", "Rust", "Web"]);
   });
 
-  it("shows each installer whole, as text that wraps, with a Copy button that copies it", () => {
+  it("has one thing to copy per way: smugglr's installer for each platform, and its crate", () => {
     const rows = [...section.matchAll(/data-install="([^"]*)"/g)].map((m) => decode(m[1] ?? ""));
-    expect(rows).toEqual([...unix, ...windows, ...data.crates.map((c) => c.command)]);
-    for (const command of [...unix, ...windows]) expect(text).toContain(command);
+    expect(rows).toEqual([unix[0], windows[0], "cargo add smugglr-sync"]);
     expect(section).not.toMatch(/<input/);
     expect(section.match(/>\s*Copy\s*</g)?.length).toBe(rows.length);
   });
 
-  it("names each program with the tag the build read, and links its release for archives and checksums", () => {
-    for (const name of ["smugglr", "migratr"] as const) {
-      const tag = data.programs[name].tag;
-      expect(tag).toMatch(/^v\d+\.\d+\.\d+/);
-      expect(text).toContain(`${name} ${tag} · archives and checksums`);
-    }
-    expect(section).toContain('href="https://github.com/rafters-studio/smugglr/releases/latest"');
-    expect(section).toContain('href="https://github.com/rafters-studio/migratr/releases/latest"');
+  it("shows macOS and Linux first, Windows hidden until asked for or detected, each with a switch to the other", () => {
+    expect(section).toMatch(/data-os="unix"(?![^>]*hidden)/);
+    expect(section).toMatch(/data-os="windows"[^>]*hidden|hidden[^>]*data-os="windows"/);
+    expect(text).toContain("On Windows?");
+    expect(text).toContain("On macOS or Linux?");
   });
 
-  it("has a row per crate, smugglr, migratr, forgr, each with its command, the version the build read, and its docs", () => {
-    const cards = [...section.matchAll(/data-product="([^"]+)"/g)].map((m) => m[1]);
-    expect(cards).toEqual(["smugglr", "migratr", "forgr"]);
-    expect(data.crates.map((c) => c.name)).toEqual(crates);
-    for (const c of data.crates) {
-      expect(c.version).toMatch(/^\d+\.\d+\.\d+/);
-      expect(text).toContain(`${c.name} ${c.version} · The`);
-    }
-    for (const docs of ["/docs/", "/migratr/", "/forgr/"]) expect(section).toContain(`href="${docs}"`);
+  it("names smugglr with the tag the build read, links its release, and names its crate's version", () => {
+    const tag = data.programs.smugglr.tag;
+    expect(tag).toMatch(/^v\d+\.\d+\.\d+/);
+    expect(text).toContain(`smugglr ${tag} · archives and checksums`);
+    expect(section).toContain('href="https://github.com/rafters-studio/smugglr/releases/latest"');
+    const sync = data.crates.find((c) => c.name === "smugglr-sync");
+    expect(sync?.version).toMatch(/^\d+\.\d+\.\d+/);
+    expect(text).toContain(`smugglr-sync ${sync?.version} · The smugglr docs`);
+  });
+
+  it("shows the web package's two calls and says where it comes from, without the words browser tab", () => {
+    expect(text).toContain("await db.sync()");
+    expect(text).toContain("is not on npm yet");
+    expect(section).toContain('href="/docs/get-started/#web"');
+    expect(text).not.toMatch(/browser tab/i);
+  });
+
+  it("gives migratr and forgr one line, linking their own pages, and no installer here", () => {
+    expect(section).toContain('href="/migratr/"');
+    expect(section).toContain('href="/forgr/"');
+    expect(rowsOf(section)).not.toContain(unix[1]);
+    expect(crates.length).toBe(3);
   });
 
   it("shows install once: the machine-readable summary repeats no installer (#217)", () => {

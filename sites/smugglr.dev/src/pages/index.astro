@@ -18,21 +18,18 @@ import {
 } from "@/components/ui/table.classes";
 import { Code, Muted, P } from "@/components/ui/typography.astro";
 import MANUAL from "@/src/smugglr/manual-output.json";
-import { installData, INSTALLERS } from "@/src/install/data";
 
 const LEDE =
-  "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
-const install = await installData();
-const { smugglr, migratr } = install.programs;
+  "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 
-// Captured from the smugglr 0.6.4 release binary by scripts/capture-manual.sh; never typed.
+// Captured from the smugglr 0.6.5 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
   moved_dry: MANUAL.moved_dry,
   moved_json: MANUAL.moved_json,
 };
 
 type Block =
-  | { kind: "p"; text: string; code?: string }
+  | { kind: "p"; text: string; code?: string; engine?: true }
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "out"; name: keyof typeof OUT }
   | { kind: "ways" }
@@ -54,7 +51,7 @@ const SECTIONS: Sec[] = [
     title: "SCOPE",
     note: "what it does",
     blocks: [
-      { kind: "p", text: "smugglr keeps SQLite databases in step: one Rust binary, also Rust crates and a browser package. It compares every row by a hash of its contents, so only rows that changed move. A row changed in both places stops the sync and is named; nothing is overwritten unless you say so." },
+      { kind: "p", text: "smugglr keeps SQLite databases in step: one Rust binary, also Rust crates and a browser package. s50, the default engine, compares every row by a hash of its contents, so only rows that changed move. A row changed in both places stops the sync and is named; nothing is overwritten unless you say so.", engine: true },
       { kind: "p", text: "`smugglr sync <a> <b> --discover` says what two places are and what a sync between them would meet, and writes nothing. `smugglr exec` runs migratr's statements on a place." },
     ],
   },
@@ -78,7 +75,7 @@ const SECTIONS: Sec[] = [
           ["A local SQLite file", "`./shop.db`", "None."],
           ["A service that speaks HTTP-SQL", "`https://...`", "smugglr sends none of its own."],
           ["Cloudflare D1", "`d1://shop`", "`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, read from the environment smugglr runs in. Set them however you keep secrets; never type them on the command line."],
-          ["A browser tab", "Through the `@smugglr/web` package and the endpoint the app names.", "The headers the app's sign-in needs."],
+          ["A web app", "Through the `@smugglr/web` package and the endpoint the app names.", "The headers the app's sign-in needs."],
         ],
       },
     ],
@@ -98,6 +95,7 @@ const SECTIONS: Sec[] = [
           ["`last`", "The copy whose steering column is further on is kept. The steering column is a column you already have, such as `updated_at`."],
         ],
       },
+      { kind: "p", text: "These are s50’s rules.", engine: true },
     ],
   },
   {
@@ -131,11 +129,10 @@ const SECTIONS: Sec[] = [
   {
     num: "07",
     title: "LIMITS",
-    note: "true of smugglr 0.6.4",
+    note: "true of smugglr 0.6.5",
     blocks: [
       { kind: "p", text: "A first sync cannot see deletes, because there is no last agreement to compare with. A table without a primary key stops the sync." },
       { kind: "p", text: "D1 refuses a query whose result is over 50 MB, and smugglr reads each D1 table in one query, so a table over 50 MB stops the sync. Put it in the config's ignore list and move it another way." },
-      { kind: "p", text: "A mesh machine that restarts can be taken by the others for a second machine under its name. This is fixed for the next release." },
     ],
   },
 ];
@@ -161,6 +158,12 @@ const SECTIONS: Sec[] = [
                   <P>
                     {spans(block.text).map((part, i) => (i % 2 ? <Code>{part}</Code> : part))}
                     {block.code && <Code>{block.code}</Code>}
+                    {block.engine && (
+                      <>
+                        {" "}
+                        <a href="/docs/pick-your-engine/">Pick your engine.</a>
+                      </>
+                    )}
                   </P>
                 );
               }

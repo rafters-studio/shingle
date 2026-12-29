@@ -26,13 +26,9 @@ describe("home page, built", () => {
     expect(text).not.toContain("If you’re moving SQLite");
   });
 
-  it("gives migratr and forgr a row in the install section, each linking its own page, with no install stack of their own", () => {
+  it("links migratr and forgr from the install section, with no install stack of their own", () => {
     const install = html.slice(html.indexOf('aria-label="Install"'), html.indexOf('aria-label="Machine-readable summary"'));
-    for (const product of ["migratr", "forgr"]) {
-      const card = install.match(new RegExp(`data-product="${product}"[\\s\\S]*?href="/${product}/"`))?.[0] ?? "";
-      expect(card).not.toBe("");
-      expect(card).not.toContain("data-copy-command");
-    }
+    for (const product of ["migratr", "forgr"]) expect(install).toContain(`href="/${product}/"`);
     expect(html).not.toContain('aria-label="migratr"');
   });
 
@@ -70,7 +66,7 @@ describe("home page, built", () => {
     expect(ways.every((i) => i >= 0)).toBe(true);
     expect([...ways].sort((a, b) => a - b)).toEqual(ways);
     expect(text).not.toMatch(/## \d+ MESH/);
-    expect(text).toContain("A browser tab");
+    expect(text).toContain("A web app");
     expect(text).toContain("is not on npm yet");
   });
 
@@ -89,7 +85,7 @@ describe("home page, built", () => {
       "Mesh",
     ]);
     expect(ways.match(/<svg[^>]*role="img"[^>]*aria-label="[^"]+"/g)).toHaveLength(5);
-    for (const command of ["smugglr sync ./shop.db /Volumes/office/shop.db", "smugglr sync ./shop.db d1://shop", "await tab.sync()", "smugglr stash ./shop.db blobs", "smugglr retrieve ./shop.db blobs", "smugglr mesh ./node.db --key-file mesh.key"]) {
+    for (const command of ["smugglr sync ./shop.db /Volumes/office/shop.db", "smugglr sync ./shop.db d1://shop", "await db.sync()", "smugglr stash ./shop.db blobs", "smugglr retrieve ./shop.db blobs", "smugglr mesh ./node.db --key-file mesh.key"]) {
       expect(ways).toContain(command);
     }
     for (const href of ["/docs/get-started/#first-sync", "/docs/get-started/#hosted", "/docs/get-started/#web", "/docs/get-started/#large", "/docs/get-started/#mesh"]) {

@@ -1,99 +1,108 @@
 ---
 /**
- * The home install section: the two programs from the command line, in tabs
- * for the visitor's machine, each one command with its Copy button; then the
- * three products as cards, each with one sentence, the crate a Rust program
- * adds, and its docs. The words are writer-smugglr's; versions are read when
- * the site builds (src/install/data.ts).
+ * The home install section: how you will use smugglr, in tabs (command line,
+ * Rust, web), and in each one thing to copy. The command line shows the
+ * installer for the visitor's own machine, with a switch to the other; the
+ * versions are read when the site builds (src/install/data.ts). migratr and
+ * forgr are one line each, linking their own pages, which carry their install.
  *
- * @cognitive-load 3/10 - Which machine, which product
- * @accessibility Headings in order; each command is real text with a native Copy button; each link is named by its text
+ * @cognitive-load 2/10 - One choice, one command
+ * @attention-economics The visitor sees one command; everything else is one choice away
+ * @accessibility Tabs from rafters' score; each command is real text with a native Copy button; the platform switch is a native button that names the other platform
  */
+import Button from "@/components/ui/button.astro";
 import Container from "@/components/ui/container.astro";
-import { H2, H3 } from "@/components/ui/typography.astro";
+import { H2 } from "@/components/ui/typography.astro";
 import { installData, INSTALLERS } from "@/src/install/data";
 import InstallLine from "./install-line.astro";
 import InstallTabs from "./install-tabs.astro";
 import SpacedSection from "./spaced-section.astro";
+import WrapCode from "./wrap-code.astro";
 
 const data = await installData();
-const { smugglr, migratr } = data.programs;
-const crate = (name: string) => data.crates.find((c) => c.name === name);
+const { smugglr } = data.programs;
+const crate = data.crates.find((c) => c.name === "smugglr-sync");
 
-const platforms = [
-  { value: "unix", label: "macOS and Linux" },
-  { value: "windows", label: "Windows (PowerShell)" },
-] as const;
-const programs = [
-  { name: "smugglr", tag: smugglr.tag, url: smugglr.url },
-  { name: "migratr", tag: migratr.tag, url: migratr.url },
-] as const;
-const cards = [
-  {
-    name: "smugglr",
-    sentence:
-      "Keeps SQLite databases in step across files, HTTP-SQL services, D1 and browser tabs; compares rows by hash, moves what changed.",
-    crate: crate("smugglr-sync"),
-    docs: "/docs/",
-  },
-  {
-    name: "migratr",
-    sentence:
-      "Schema migrations for SQLite: JSON files, a plan before anything runs, a snapshot before every destructive step, and restore.",
-    crate: crate("migratr"),
-    docs: "/migratr/",
-  },
-  {
-    name: "forgr",
-    sentence:
-      "Test data for SQLite apps, generated from the schema.json you already have: an empty store, factories and mocks.",
-    crate: crate("forgr"),
-    docs: "/forgr/",
-  },
+const ways = [
+  { value: "cli", label: "Command line" },
+  { value: "rust", label: "Rust" },
+  { value: "web", label: "Web" },
 ];
+const platforms = [
+  { os: "unix", other: "On Windows?" },
+  { os: "windows", other: "On macOS or Linux?" },
+] as const;
+const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.sync();";
 ---
 
 <SpacedSection label="Install" space="16">
-  <Container size="4xl" padding="0" gap="12">
-    <Container gap="6" padding="0">
-      <H2>Install</H2>
-      <InstallTabs id="install-os" value="unix" tabs={platforms.map((p) => ({ value: p.value, label: p.label }))}>
-        {
-          platforms.map((p) => (
-            <Fragment slot={`panel-${p.value}`}>
-              <Container gap="6" padding="0">
-                {programs.map((program) => (
-                  <Container gap="2" padding="0" data-install-row={program.name}>
-                    <Container as="article" padding="0">
-                      <p>
-                        <strong>{program.name}</strong> {program.tag} · <a href={program.url}>archives and checksums</a>
-                      </p>
-                    </Container>
-                    <InstallLine command={INSTALLERS[p.value][program.name]} id={`${p.value}-${program.name}`} />
-                  </Container>
-                ))}
+  <Container size="4xl" padding="0" gap="6">
+    <H2>Install</H2>
+    <InstallTabs id="install-how" value="cli" tabs={ways}>
+      <Fragment slot="panel-cli">
+        <Container gap="2" padding="0" data-install-platforms>
+          {
+            platforms.map((p) => (
+              <Container gap="2" padding="0" data-os={p.os} hidden={p.os === "windows"}>
+                <InstallLine command={INSTALLERS[p.os].smugglr} id={`${p.os}-smugglr`} />
+                <Container as="article" padding="0">
+                  <p>
+                    <strong>smugglr</strong> {smugglr.tag} · <a href={smugglr.url}>archives and checksums</a> ·{" "}
+                    <Button id={`${p.os}-switch`} variant="link">
+                      {p.other}
+                    </Button>
+                  </p>
+                </Container>
               </Container>
-            </Fragment>
-          ))
-        }
-      </InstallTabs>
-    </Container>
-
-    <Container gap="6" padding="0">
-      <H3>In a Rust program</H3>
-      {
-        cards.map((card) => (
-          <Container gap="2" padding="0" data-product={card.name}>
-            <Container as="article" padding="0">
-              <p>
-                <strong>{card.crate?.name}</strong> {card.crate?.version} · <a href={card.docs}>The {card.name} docs</a>
-              </p>
-              <p>{card.sentence}</p>
-            </Container>
-            {card.crate && <InstallLine command={card.crate.command} id={`crate-${card.name}`} />}
+            ))
+          }
+        </Container>
+      </Fragment>
+      <Fragment slot="panel-rust">
+        <Container gap="2" padding="0">
+          {crate && <InstallLine command={crate.command} id="rust-smugglr" />}
+          <Container as="article" padding="0">
+            <p>
+              <strong>{crate?.name}</strong> {crate?.version} · <a href="/docs/">The smugglr docs</a>
+            </p>
           </Container>
-        ))
-      }
+        </Container>
+      </Fragment>
+      <Fragment slot="panel-web">
+        <Container gap="2" padding="0">
+          <WrapCode>{WEB}</WrapCode>
+          <Container as="article" padding="0">
+            <p>
+              The <code>@smugglr/web</code> package is not on npm yet; it comes from{" "}
+              <a href="https://github.com/rafters-studio/smugglr/tree/main/packages/web">the smugglr repo</a> ·{" "}
+              <a href="/docs/get-started/#web">A web app and its service</a>
+            </p>
+          </Container>
+        </Container>
+      </Fragment>
+    </InstallTabs>
+    <Container as="article" padding="0">
+      <p>
+        Also: <a href="/migratr/">migratr</a>, schema migrations for SQLite · <a href="/forgr/">forgr</a>, test data from your schema
+      </p>
     </Container>
   </Container>
 </SpacedSection>
+
+<script>
+  import { platformTab } from "./install-copy.behavior";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-install-platforms]")) {
+    const show = (os: string) => {
+      for (const el of root.querySelectorAll<HTMLElement>("[data-os]")) el.hidden = el.dataset["os"] !== os;
+    };
+    show(platformTab());
+    for (const button of root.querySelectorAll<HTMLElement>("#unix-switch, #windows-switch")) {
+      button.addEventListener("click", () => {
+        const current = root.querySelector<HTMLElement>("[data-os]:not([hidden])")?.dataset["os"];
+        show(current === "windows" ? "unix" : "windows");
+        root.querySelector<HTMLElement>("[data-os]:not([hidden]) button")?.focus();
+      });
+    }
+  }
+</script>

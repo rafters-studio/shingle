@@ -2,8 +2,8 @@
 layout: "../../layouts/Manual.astro"
 title: "The smugglr mesh protocol"
 description: "smugglr mesh keeps the copies of one SQLite database in step across machines where nobody is in charge: no server, no hub, no coordinator. Any node can leave and the rest go on. This document says what goes over the wire and what each node does with it. The rules that decide what a change means (apply, skip, hold, conflict, graveyard) belong to smugglr-core and are the same for every sync type; the mesh only carries them."
-source: "https://github.com/rafters-studio/smugglr/blob/v0.6.4/docs/mesh-protocol.md"
-tag: "v0.6.4"
+source: "https://github.com/rafters-studio/smugglr/blob/v0.6.5/docs/mesh-protocol.md"
+tag: "v0.6.5"
 lead: false
 ---
 
@@ -138,7 +138,7 @@ A node decides each envelope in this order, the same order `smugglr-core` uses f
 6. The change's `to` is the `from` of the last change applied to this key: the row has already moved past it, so it is skipped, not held. Without this rule, a late copy that arrived after the row moved on would wait forever.
 7. Otherwise hold it until its `from` appears or its sunset passes. A held change dropped at its sunset is named in the record.
 
-A conflict follows `--sync-mode`: `stop` (the default) names the row; `last` keeps the copy whose steering column is further on. A kept copy is written over the row here, so the write is guarded on the row as the node read it, not on the change's `from`. A row that moves after that read is held and decided again.
+A conflict follows `--sync-mode`: `stop` (the default) names the row; `last` keeps the copy whose steering column is further on, dates compared as moments in time, and names the row when the two are equal or have no order. A kept copy is written over the row here, so the write is guarded on the row as the node read it, not on the change's `from`. A row that moves after that read is held and decided again.
 
 A change past its sunset is ignored on arrival.
 
