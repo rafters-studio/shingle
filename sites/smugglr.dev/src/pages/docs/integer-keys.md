@@ -2,8 +2,8 @@
 layout: "../../layouts/Manual.astro"
 title: "Keys the database hands out"
 description: "It syncs because one place writing new rows is common and works: the place that hands out a key is the only one that does. It is named because two places writing new rows makes a mess, and smugglr cannot fix the mess for you. This page shows why. A random, unique key, such as UUIDv7, lets two writers sync without any of it."
-source: "https://github.com/rafters-studio/smugglr/blob/v0.6.5/docs/integer-keys.md"
-tag: "v0.6.5"
+source: "https://github.com/rafters-studio/smugglr/blob/v0.6.7/docs/integer-keys.md"
+tag: "v0.6.7"
 lead: false
 ---
 
