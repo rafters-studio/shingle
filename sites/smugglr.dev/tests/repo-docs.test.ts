@@ -56,12 +56,11 @@ function elements(route: string): ElementNode[] {
 const all = copies();
 
 describe("docs copied from the smugglr repo", () => {
-  it("copies every docs/*.md and examples/*/README.md the four 0.6.4 docs name", () => {
+  it("copies the named reader docs and every examples/*/README.md, and not the mesh protocol", () => {
     expect(all.map((c) => c.route)).toEqual([
       "/docs/examples/hono-multi/",
       "/docs/examples/hono-tab/",
       "/docs/integer-keys/",
-      "/docs/mesh-protocol/",
     ]);
   });
 

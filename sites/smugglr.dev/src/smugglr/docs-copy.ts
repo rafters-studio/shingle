@@ -5,9 +5,12 @@
 
 export const REPO = "rafters-studio/smugglr";
 
-/** Whether a path in the smugglr tree is one the site publishes. */
+/** The smugglr repo's docs that are for readers of the site; a doc for implementers, such as the mesh protocol, is not one. */
+const READER_DOCS = new Set(["docs/integer-keys.md"]);
+
+/** Whether a path in the smugglr tree is one the site publishes: a named reader doc, or an example's README. */
 export function published(path: string): boolean {
-  return /^docs\/[^/]+\.md$/.test(path) || /^examples\/[^/]+\/README\.md$/.test(path);
+  return READER_DOCS.has(path) || /^examples\/[^/]+\/README\.md$/.test(path);
 }
 
 /** Where a published path lands, relative to src/pages/docs/. */

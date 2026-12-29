@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copies the smugglr repo's own docs onto smugglr.dev, at the release tag the
-// manual names (the changelog copy's version): every docs/*.md and every
+// manual names (the changelog copy's version): the reader docs it lists and every
 // examples/*/README.md. Each lands as a page in src/pages/docs/ (an example in
 // src/pages/docs/examples/), with frontmatter naming its source and tag; the
 // text is the smugglr repo's, unchanged except that its first "# " heading
