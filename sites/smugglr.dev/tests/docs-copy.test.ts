@@ -1,6 +1,6 @@
 // shingle #213: the rules scripts/smugglr-docs.mjs copies the smugglr repo's docs by.
 import { describe, expect, it } from "vitest";
-import { isCopy, lead, page, published, splitTitle, target } from "../src/smugglr/docs-copy";
+import { isCopy, lead, page, published, rewriteLinks, splitTitle, target } from "../src/smugglr/docs-copy";
 
 describe("which paths are published, and where they land", () => {
   it("publishes the named reader docs and examples/*/README.md, nothing else", () => {
@@ -59,5 +59,35 @@ describe("the page", () => {
     expect(doc).toContain('layout: "../../layouts/Manual.astro"');
     expect(doc.endsWith("Text.\n")).toBe(true);
     expect(page("examples/e/README.md", "# e\n\nT.\n", "v0.6.4")).toContain('layout: "../../../layouts/Manual.astro"');
+  });
+});
+
+describe("relative links in a copied doc", () => {
+  const from = "examples/stores/README.md";
+  const link = (to: string, doc = from) => rewriteLinks(`[x](${to})`, doc, "v1.2.3");
+  const github = "https://github.com/rafters-studio/smugglr/blob/v1.2.3";
+
+  it("goes to the site's page when the target is published there", () => {
+    expect(link("../hono-tab/README.md")).toBe("[x](/docs/examples/hono-tab/)");
+    expect(link("../hono-tab/README.md#install")).toBe("[x](/docs/examples/hono-tab/#install)");
+    expect(link("../hono-tab/")).toBe("[x](/docs/examples/hono-tab/)");
+    expect(link("../hono-tab")).toBe("[x](/docs/examples/hono-tab/)");
+    expect(link("../../docs/integer-keys.md", "examples/hono-tab/README.md")).toBe("[x](/docs/integer-keys/)");
+  });
+
+  it("goes to the file on GitHub at the tag when the target is not", () => {
+    expect(link("../../README.md#install")).toBe(`[x](${github}/README.md#install)`);
+    expect(link("src/stores.js")).toBe(`[x](${github}/examples/stores/src/stores.js)`);
+    expect(link("mesh-protocol.md", "docs/integer-keys.md")).toBe(`[x](${github}/docs/mesh-protocol.md)`);
+    expect(rewriteLinks("[x]: ../../packages/web", from, "v1.2.3")).toBe(`[x]: ${github}/packages/web`);
+  });
+
+  it("leaves other links, and links written as code, as they are", () => {
+    for (const to of ["https://smugglr.dev/", "mailto:a@b.c", "/docs/cli/", "#install"]) expect(link(to)).toBe(`[x](${to})`);
+    for (const text of ["`[x](../a.md)`", "```\n[x](../a.md)\n```"]) expect(rewriteLinks(text, from, "v1.2.3")).toBe(text);
+  });
+
+  it("is applied to the page the script writes", () => {
+    expect(page("examples/e/README.md", "# e\n\nSee [it](../../README.md).\n", "v1.2.3")).toContain(`See [it](${github}/README.md).`);
   });
 });

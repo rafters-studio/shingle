@@ -67,7 +67,50 @@ export function isCopy(page: string): boolean {
   return /^source: "https:\/\/github\.com\/rafters-studio\/smugglr\//m.test(page);
 }
 
-/** The page written for a published path: frontmatter naming its source and tag, then the doc's text. */
+/** A published path's page on the site. */
+function route(path: string): string {
+  return `/docs/${target(path).replace(/\.md$/, "")}/`;
+}
+
+/**
+ * Where a link written in the doc at `from` goes on the site. A relative link
+ * to a doc the site publishes (by file, or by an example's folder) goes to that
+ * page; any other goes to the file on GitHub at the tag. A link with a scheme,
+ * a leading "/" or only a "#" stays as it is.
+ */
+export function rewriteLink(link: string, from: string, tag: string): string {
+  if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(link)) return link;
+  const url = new URL(link, `https://repo.invalid/${from}`);
+  const path = url.pathname.slice(1);
+  const folder = `${path.replace(/\/$/, "")}/README.md`;
+  const page = published(path) ? path : published(folder) ? folder : undefined;
+  if (page !== undefined) return `${route(page)}${url.hash}`;
+  return `https://github.com/${REPO}/blob/${tag}/${path}${url.search}${url.hash}`;
+}
+
+/** The doc's text with its links rewritten; code blocks and code spans are left alone. */
+export function rewriteLinks(body: string, from: string, tag: string): string {
+  let fence: string | undefined;
+  return body
+    .split("\n")
+    .map((line) => {
+      const mark = /^\s*(```|~~~)/.exec(line)?.[1];
+      if (mark !== undefined && (fence === undefined || fence === mark)) {
+        fence = fence === undefined ? mark : undefined;
+        return line;
+      }
+      if (fence !== undefined) return line;
+      const definition = /^(\s{0,3}\[[^\]]+\]:\s+)(\S+)(.*)$/.exec(line);
+      if (definition) return `${definition[1]}${rewriteLink(definition[2] ?? "", from, tag)}${definition[3]}`;
+      // A code span is matched first, so a link written inside one is not touched.
+      return line.replace(/(`+[^`]*`+)|(\]\()([^)\s]+)/g, (whole, code, open, link) =>
+        code !== undefined ? whole : `${open}${rewriteLink(link, from, tag)}`,
+      );
+    })
+    .join("\n");
+}
+
+/** The page written for a published path: frontmatter naming its source and tag, then the doc's text, its links rewritten. */
 export function page(path: string, text: string, tag: string): string {
   const { title, body } = splitTitle(text, path);
   const layout = target(path).includes("/") ? "../../../layouts/Manual.astro" : "../../layouts/Manual.astro";
@@ -81,6 +124,6 @@ export function page(path: string, text: string, tag: string): string {
     "lead: false",
     "---",
     "",
-    body,
+    rewriteLinks(body, path, tag),
   ].join("\n");
 }

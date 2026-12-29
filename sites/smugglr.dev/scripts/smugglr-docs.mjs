@@ -4,7 +4,8 @@
 // examples/*/README.md. Each lands as a page in src/pages/docs/ (an example in
 // src/pages/docs/examples/), with frontmatter naming its source and tag; the
 // text is the smugglr repo's, unchanged except that its first "# " heading
-// becomes the page title. Run it on every release refresh; never edit the
+// becomes the page title and its relative links point at the site's page, or at
+// GitHub at the tag. Run it on every release refresh; never edit the
 // copies by hand. The rules are in src/smugglr/docs-copy.ts.
 //
 // Usage:  node scripts/smugglr-docs.mjs

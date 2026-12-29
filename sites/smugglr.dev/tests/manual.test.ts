@@ -304,6 +304,26 @@ describe("the browser package's name (smugglr 0.6.7)", () => {
   });
 });
 
+describe("relative links", () => {
+  it("no built page has one that leads nowhere", () => {
+    const redirects = new Set(
+      readFileSync(join(dist, "_redirects"), "utf8").split("\n").map((line) => line.trim().split(/\s+/)[0] ?? ""),
+    );
+    const broken: string[] = [];
+    for (const file of readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"))) {
+      const at = new URL(file.replace(/\\/g, "/").replace(/index\.html$/, ""), "https://smugglr.dev/");
+      for (const [, href = ""] of readFileSync(join(dist, file), "utf8").matchAll(/<a[^>]*\shref="([^"]*)"/g)) {
+        const to = new URL(href, at);
+        if (to.host !== "smugglr.dev" || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+        const found = join(dist, decodeURIComponent(to.pathname));
+        if (redirects.has(to.pathname) || existsSync(join(found, "index.html")) || (/\.[a-z0-9]+$/i.test(to.pathname) && existsSync(found))) continue;
+        broken.push(`${file}: ${href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");

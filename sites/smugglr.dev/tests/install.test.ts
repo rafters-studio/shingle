@@ -76,10 +76,11 @@ describe("home install section", () => {
     expect(text).not.toMatch(/browser tab/i);
   });
 
-  it("gives each store package its install command and its npm page", () => {
+  it("names each store package, linked to its npm page, with no install command here", () => {
+    expect(text).toMatch(/With a store: @smugglr\/zustand or @smugglr\/nanostores/);
     for (const name of ["@smugglr/zustand", "@smugglr/nanostores"]) {
-      expect(text).toContain(`pnpm add ${name}`);
       expect(section).toContain(`href="https://www.npmjs.com/package/${name}"`);
+      expect(text).not.toContain(`pnpm add ${name}`);
     }
   });
 

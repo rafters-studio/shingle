@@ -179,13 +179,13 @@ If the worker’s script cannot be loaded, `open()` rejects with an error that n
 
 With [`@smugglr/zustand`](https://www.npmjs.com/package/@smugglr/zustand), a middleware makes one field of the state the table’s rows:
 
-<WrapCode>{"pnpm add @smugglr/zustand"}</WrapCode>
+<WrapCode>{"pnpm add @smugglr/zustand smugglr zustand"}</WrapCode>
 
 <WrapCode>{"import { createStore } from 'zustand/vanilla';\nimport { smugglr } from '@smugglr/zustand';\n\nconst store = createStore(\n  smugglr(() => ({ todos: {} }), {\n    tab: db,\n    table: 'todos',\n    collection: 'todos',\n  }),\n);"}</WrapCode>
 
 With [`@smugglr/nanostores`](https://www.npmjs.com/package/@smugglr/nanostores), `bind` ties a map store to the table:
 
-<WrapCode>{"pnpm add @smugglr/nanostores"}</WrapCode>
+<WrapCode>{"pnpm add @smugglr/nanostores smugglr nanostores"}</WrapCode>
 
 <WrapCode>{"import { map } from 'nanostores';\nimport { bind } from '@smugglr/nanostores';\n\nconst todos = map({});\nbind(todos, { tab: db, table: 'todos' });"}</WrapCode>
 

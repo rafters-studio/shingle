@@ -80,8 +80,8 @@ const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.syn
           </Container>
           <Container as="article" padding="0">
             <p>
-              A store as a view on a table: <code>pnpm add @smugglr/zustand</code> (<a href="https://www.npmjs.com/package/@smugglr/zustand">npm</a>){" "}
-              or <code>pnpm add @smugglr/nanostores</code> (<a href="https://www.npmjs.com/package/@smugglr/nanostores">npm</a>).
+              With a store: <a href="https://www.npmjs.com/package/@smugglr/zustand" data-package><code>@smugglr/zustand</code></a> or{" "}
+              <a href="https://www.npmjs.com/package/@smugglr/nanostores" data-package><code>@smugglr/nanostores</code></a>
             </p>
           </Container>
         </Container>
@@ -100,3 +100,10 @@ const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.syn
 
   bindPlatformSwitch();
 </script>
+
+<style>
+  /* A package's name is one word: it moves to the next line whole. */
+  [data-package] {
+    white-space: nowrap;
+  }
+</style>
