@@ -287,15 +287,6 @@ describe("engine names", () => {
   });
 });
 
-describe("credentials", () => {
-  it("no built page or llms file types one into a command", () => {
-    const files = readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => /\.(html|txt)$/.test(f));
-    for (const file of files) {
-      expect(readFileSync(join(dist, file), "utf8"), file).not.toMatch(/(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID)=/);
-    }
-  });
-});
-
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");

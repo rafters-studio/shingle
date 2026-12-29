@@ -133,7 +133,7 @@ A D1 place is `d1://<database-name>`. smugglr reads the account and token from `
 
 <WrapCode>{OUT.d1_missing}</WrapCode>
 
-smugglr keeps no secrets and has no environment of its own. It reads the two variables from the environment it runs in; set them however you keep secrets, never typed on the command line:
+smugglr keeps no secrets and has no environment of its own. It reads the two variables from the environment it runs in; set them however you keep them:
 
 <WrapCode>{"smugglr sync ./shop.db d1://shop --dryrun"}</WrapCode>
 
@@ -169,7 +169,7 @@ Every later sync runs when the app calls `db.sync()`, which returns the record. 
 
 The record is the same record the command line prints, as JSON.
 
-`@smugglr/zustand` and `@smugglr/nanostores` make a store a view on one table of that database, one item per row, keyed by the table’s one-column primary key. An item the app changes is written as its row, and a removed key deletes the row. After a sync, only the changed keys reload. The app still calls `db.sync()`. Both packages come from the smugglr repo; what npm has under these names is an older smugglr.
+`@smugglr/zustand` and `@smugglr/nanostores` make a store a view on one table of that database, one item per row, keyed by the table’s one-column primary key. An item the app changes is written as its row, and a removed key deletes the row. After a sync, only the changed keys reload. The app still calls `db.sync()`. Both packages come from the smugglr repo.
 
 With zustand, a middleware makes one field of the state the table’s rows:
 

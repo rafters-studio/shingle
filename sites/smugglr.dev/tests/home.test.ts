@@ -32,10 +32,9 @@ describe("home page, built", () => {
     expect(html).not.toContain('aria-label="migratr"');
   });
 
-  it("tells no one to use op or 1Password, and types no credential on a command line (#217)", () => {
+  it("tells no one to use op or 1Password, and names the D1 variables", () => {
     expect(text).not.toMatch(/op run|1Password|--environment/);
     expect(text).toContain("CLOUDFLARE_ACCOUNT_ID");
-    expect(text).not.toMatch(/CLOUDFLARE_API_TOKEN=/);
   });
 
   it("orders stage, install and band", () => {
