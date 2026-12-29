@@ -4,9 +4,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ELEMENT_NODE, type ElementNode, type Node, parse, TEXT_NODE, walkSync } from "ultrahtml";
 import { describe, expect, it } from "vitest";
+import { isCopy } from "../src/smugglr/docs-copy";
 import { parseVersion, smugglrVersion } from "../src/smugglr/version";
 import fixture from "./fixtures/manual.json";
 import migratrBaseline from "./fixtures/migratr-main.json";
+
+/** The routes of the pages copied from the smugglr repo (#213), docs before examples, as the sidebar orders them. */
+function repoDocRoutes(): string[] {
+  const pages = join(process.cwd(), "src/pages/docs");
+  return readdirSync(pages, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".md"))
+    .map((e) => join(e.parentPath, e.name))
+    .filter((file) => isCopy(readFileSync(file, "utf8")))
+    .map((file) => `/docs/${file.slice(pages.length + 1).replace(/\.md$/, "")}/`)
+    .sort((a, b) => Number(a.includes("/examples/")) - Number(b.includes("/examples/")) || a.localeCompare(b));
+}
 
 const root = process.cwd();
 const dist = join(root, "dist");
@@ -52,8 +64,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.5 from the changelog copy", () => {
-    expect(version).toBe("0.6.5");
+  it("reads 0.6.7 from the changelog copy", () => {
+    expect(version).toBe("0.6.7");
   });
 
   for (const route of routes) {
@@ -92,9 +104,9 @@ describe("manual pages", () => {
     });
   }
 
-  it("/docs/ lists the four manual pages", () => {
+  it("/docs/ lists the four manual pages first, then the docs copied from the smugglr repo", () => {
     const hrefs = article("docs").filter((e) => e.name === "a").map((a) => a.attributes["href"]);
-    expect(hrefs).toEqual(routes);
+    expect(hrefs).toEqual([...routes, ...repoDocRoutes()]);
   });
 });
 
@@ -103,8 +115,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.5] - 2026-12-28");
-    expect(copy).toContain("## [0.6.5] - 2026-12-28");
+    expect(headings).toContain("[0.6.7] - 2026-12-29");
+    expect(copy).toContain("## [0.6.7] - 2026-12-29");
   });
 
   it("is listed in llms.txt", () => {
@@ -116,7 +128,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.5 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.6.7 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -141,9 +153,9 @@ describe("what 0.6.5 does, in llms.txt and llms-full.txt", () => {
     expect(readFileSync(join(dist, "migratr/index.html"), "utf8")).toContain("up --smuggl");
   });
 
-  it("names forgr once, with its crates.io name and nothing more", () => {
-    expect(full.match(/forgr/g)?.length).toBe(1);
-    expect(full).toContain("forgr on crates.io makes test data from the schema.json an app already has.");
+  it("has forgr's own page in llms-full.txt", () => {
+    expect(full).toContain("https://smugglr.dev/forgr/");
+    expect(full).toContain("forgr::schema!");
   });
 
   it("is not stale about S3 or version", () => {
@@ -246,7 +258,7 @@ describe("the Windows installer redirect", () => {
   });
 });
 
-describe("text 0.6.5 made untrue", () => {
+describe("text 0.6.7 made untrue", () => {
   for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli", "docs/pick-your-engine"]) {
     it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
       const body = readFileSync(join(dist, page, "index.html"), "utf8");
@@ -255,9 +267,9 @@ describe("text 0.6.5 made untrue", () => {
     });
   }
 
-  it("get-started names tag v0.6.5 and gives the Windows line", () => {
+  it("get-started names tag v0.6.7 and gives the Windows line", () => {
     const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
-    expect(body).toContain("tag v0.6.5");
+    expect(body).toContain("tag v0.6.7");
     expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
   });
 });
@@ -272,6 +284,51 @@ describe("engine names", () => {
     const drawings = article("docs/pick-your-engine").filter((e) => e.name === "svg" && e.attributes["role"] === "img");
     expect(drawings).toHaveLength(2);
     for (const svg of drawings) expect(svg.attributes["aria-label"]).toBeTruthy();
+  });
+});
+
+describe("the browser package's name (smugglr 0.6.7)", () => {
+  // The changelog copies are the record of releases and keep the old words.
+  const files = readdirSync(dist, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(html|txt)$/.test(f) && !f.includes("changelog"));
+
+  it("no page says @smugglr/web or that a package is not on npm", () => {
+    for (const file of files) {
+      const body = readFileSync(join(dist, file), "utf8")
+        .split("\n---\n\n## ")
+        .filter((page) => !/^url: \S+\/changelog\/$/m.test(page.split("\n\n")[0] ?? ""))
+        .join("\n");
+      expect(body, file).not.toContain("@smugglr/web");
+      expect(body, file).not.toMatch(/not on npm/i);
+    }
+  });
+});
+
+describe("relative links", () => {
+  it("no built page has one that leads nowhere", () => {
+    const redirects = new Set(
+      readFileSync(join(dist, "_redirects"), "utf8").split("\n").map((line) => line.trim().split(/\s+/)[0] ?? ""),
+    );
+    const broken: string[] = [];
+    for (const file of readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"))) {
+      const at = new URL(file.replace(/\\/g, "/").replace(/index\.html$/, ""), "https://smugglr.dev/");
+      for (const [, href = ""] of readFileSync(join(dist, file), "utf8").matchAll(/<a[^>]*\shref="([^"]*)"/g)) {
+        const to = new URL(href, at);
+        if (to.host !== "smugglr.dev" || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+        const found = join(dist, decodeURIComponent(to.pathname));
+        if (redirects.has(to.pathname) || existsSync(join(found, "index.html")) || (/\.[a-z0-9]+$/i.test(to.pathname) && existsSync(found))) continue;
+        broken.push(`${file}: ${href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
+describe("what a web page needs before the example runs", () => {
+  it("get-started gives both cross-origin isolation headers", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("Cross-Origin-Opener-Policy: same-origin");
+    expect(body).toContain("Cross-Origin-Embedder-Policy: require-corp");
   });
 });
 

@@ -6,6 +6,65 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-29
+
+The browser package is `smugglr` on npm. Patch release: the command line, the
+Rust crates, the memory format, the stash blob and the mesh wire are
+unchanged since 0.6.6.
+
+### Changed
+
+- `smugglr` on npm is the browser package from this release on: `pnpm add
+  smugglr`, then `import { open } from 'smugglr'` and `smugglr/engine` (#747).
+  Until now npm's `smugglr` was 0.5.0, the old tool with another API, so an app
+  on it must be changed to move to this one.
+- 0.6.6 put nothing on npm, whatever its entry below says. npm refused the name
+  its browser package had, and the release stopped before the two store
+  packages. This release publishes all three.
+
+### Fixed
+
+- When one package fails to publish to npm, a release still tries the others,
+  and fails at the end (#747).
+
+## [0.6.6] - 2026-12-29
+
+The browser packages are on npm, and a tab whose database is gone says so.
+Patch release: the command line, the memory format, the stash blob and the
+mesh wire are unchanged.
+
+### Added
+
+- A release publishes `@smugglr/web`, `@smugglr/zustand` and
+  `@smugglr/nanostores` to npm at the workspace's version, beside the crates
+  (#738). Each has a README with an example. `@smugglr/zustand` and
+  `@smugglr/nanostores` on npm were 0.5.0, from before the rewrite.
+- The example `examples/stores`: a zustand store and a nanostores store, each a
+  view on a table of a tab's database that syncs with `examples/hono-tab`
+  (#745).
+
+### Changed
+
+- `pnpm examples` runs every example's test, and CI runs it for each pull
+  request (#745). `examples/hono-multi` can be run now, from its README, and
+  the examples are on hono 5, TypeScript 7 and wrangler 4.177.
+
+### Fixed
+
+- `@smugglr/web`'s `open()` waited forever when the worker's script could not
+  be loaded. It now rejects with an error that names the script (#736).
+- When the worker fails after `open()`, every call waiting on it rejects, and
+  so does every later one; before, they waited forever. The tab ends the
+  worker and fires no more `table-changed`, and the app calls `open()` again to
+  go on (#736).
+- A call made after `close()`, or still waiting for its turn when `close()`
+  ends the worker, rejects with "the tab's database is closed"; before, it
+  waited forever. A sync already running finishes first (#740).
+- `examples/hono-multi` let a request with the header
+  `authorization: Bearer undefined` in when its `TOKEN` secret was not set. It
+  now refuses every request until it is. A Worker copied from the example
+  needs the same change (#745).
+
 ## [0.6.5] - 2026-12-28
 
 The foreign-key and dates release. Upgrade from 0.6.4, which can lose data

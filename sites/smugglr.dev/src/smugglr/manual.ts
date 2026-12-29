@@ -1,7 +1,15 @@
 export type ManualSection = { num: string; id: string; title: string };
-export type ManualPage = { route: string; num: string; label: string; sections: ManualSection[] };
+export type ManualPage = {
+  route: string;
+  num: string;
+  label: string;
+  sections: ManualSection[];
+  /** For a page copied from the smugglr repo: its one-line description. */
+  description?: string;
+};
 
-export const manualPages: ManualPage[] = [
+/** The manual pages written for the site. */
+const written: ManualPage[] = [
   {
     route: "/docs/get-started/",
     num: "01",
@@ -13,9 +21,10 @@ export const manualPages: ManualPage[] = [
       { num: "04", id: "record", title: "Read the record" },
       { num: "05", id: "both", title: "A row changed in both places" },
       { num: "06", id: "hosted", title: "A hosted place" },
-      { num: "07", id: "large", title: "A large first sync" },
-      { num: "08", id: "mesh", title: "A mesh of nodes" },
-      { num: "09", id: "next", title: "Next" },
+      { num: "07", id: "web", title: "A web app and its service" },
+      { num: "08", id: "large", title: "A large first sync" },
+      { num: "09", id: "mesh", title: "A mesh of nodes" },
+      { num: "10", id: "next", title: "Next" },
     ],
   },
   {
@@ -53,7 +62,7 @@ export const manualPages: ManualPage[] = [
       { num: "08", id: "config", title: "Config" },
       { num: "09", id: "exit-codes", title: "Exit codes" },
       { num: "10", id: "record", title: "The record" },
-      { num: "11", id: "not-built", title: "Not in 0.6.5" },
+      { num: "11", id: "limits", title: "What 0.6.7 does not do" },
     ],
   },
   {
@@ -68,4 +77,43 @@ export const manualPages: ManualPage[] = [
       { num: "05", id: "speeds", title: "Speeds" },
     ],
   },
+];
+
+/** A doc copied from the smugglr repo into src/pages/docs/ by scripts/smugglr-docs.mjs. */
+export type RepoDoc = {
+  frontmatter: { title: string; description: string; source: string; tag: string };
+  getHeadings: () => { depth: number; slug: string; text: string }[];
+};
+
+const docs = import.meta.glob<RepoDoc>("../pages/docs/**/*.md", { eager: true });
+
+const two = (n: number): string => String(n).padStart(2, "0");
+
+/** A copied doc's route: docs/x.md is /docs/x/, docs/examples/x.md is /docs/examples/x/. */
+export function repoDocRoute(file: string): string {
+  return `/docs/${file.replace(/^\.\.\/pages\/docs\//, "").replace(/\.md$/, "")}/`;
+}
+
+/** The docs copied from the smugglr repo, after the written pages, docs before examples. */
+export const repoDocs: { route: string; doc: RepoDoc }[] = Object.entries(docs)
+  .filter(([, doc]) => doc.frontmatter.source?.startsWith("https://github.com/rafters-studio/smugglr/"))
+  .map(([file, doc]) => ({ route: repoDocRoute(file), doc }))
+  .sort(
+    (a, b) =>
+      Number(a.route.includes("/examples/")) - Number(b.route.includes("/examples/")) ||
+      a.route.localeCompare(b.route),
+  );
+
+export const manualPages: ManualPage[] = [
+  ...written,
+  ...repoDocs.map(({ route, doc }, i) => ({
+    route,
+    num: two(written.length + i + 1),
+    label: doc.frontmatter.title,
+    description: doc.frontmatter.description,
+    sections: doc
+      .getHeadings()
+      .filter((h) => h.depth === 2)
+      .map((h, j) => ({ num: two(j + 1), id: h.slug, title: h.text })),
+  })),
 ];

@@ -11,9 +11,10 @@
         "04 Read the record",
         "05 A row changed in both places",
         "06 A hosted place",
-        "07 A large first sync",
-        "08 A mesh of nodes",
-        "09 Next"
+        "07 A web app and its service",
+        "08 A large first sync",
+        "09 A mesh of nodes",
+        "10 Next"
       ],
       "blocks": [
         "first_dry",
@@ -96,7 +97,7 @@
         "08 Config",
         "09 Exit codes",
         "10 The record",
-        "11 Not in 0.6.5"
+        "11 What 0.6.7 does not do"
       ],
       "blocks": [
         "watch_zero",
@@ -120,8 +121,7 @@
         "engine_unknown",
         "too_much",
         "stop_json",
-        "shape_json",
-        "unknown_type"
+        "shape_json"
       ]
     },
     "/docs/pick-your-engine/": {
@@ -194,7 +194,7 @@
     "sync_after_retrieve": "$ smugglr sync a/shop.db b/shop.db\nsmugglr sync: done\n  first sync: a row on one side only is copied as new; deletes are not seen\n  weight: 0 rows, 0 B in 0 tables\n  products: in step",
     "too_much": "$ smugglr sync ./laptop/shop.db ./server/shop.db | sed \"s#$PWD#.#g\"\nTo see what the places are and what a sync meets: smugglr sync ./laptop/shop.db ./server/shop.db --discover\nsmugglr sync: too much\n  first sync: a row on one side only is copied as new; deletes are not seen\n  Too much for one sync: 2 rows, 40 B in 1 table.\n  Move it with: smugglr stash ./laptop/shop.db <dir> --key-file <path> --node <name> --whole, then smugglr retrieve ./server/shop.db <dir> --key-file <path> --node <name>",
     "unknown_type": "$ smugglr sync laptop/shop.db server/shop.db --sync-type hub 2>&1 | head -1\n--sync-type hub is not built yet",
-    "version": "$ smugglr --version\nsmugglr 0.6.5",
+    "version": "$ smugglr --version\nsmugglr 0.6.7",
     "watch_zero": "$ smugglr sync laptop/shop.db server/shop.db --watch 0 2>&1 | head -1\n--watch 0: give a number of seconds above 0",
     "date_noformat": "$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: stopped\n  read whole: notes (a value in modified is not a date smugglr can read; say how modified writes one with a line beside steering in the config, such as format = \"%d/%m/%Y\" for 31/12/2026)\n  notes: stopped\n    rows: n1\n    These rows changed in both places since the last sync. smugglr stops rather than choose. Rerun with --sync-mode source or target to keep one place's copy, or name a steering column and use --sync-mode last.\nTo see what the places are and what a sync meets: smugglr sync laptop/shop.db server/shop.db --discover\n$ echo $?\n3",
     "date_format": "$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  notes: moved, 1 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ sqlite3 server/shop.db \"select * from notes\"\nn1|laptop edit|03/04/2026",

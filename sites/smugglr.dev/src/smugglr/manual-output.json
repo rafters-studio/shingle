@@ -58,6 +58,6 @@
   "sync_after_retrieve": "$ smugglr sync a/shop.db b/shop.db\nsmugglr sync: done\n  first sync: a row on one side only is copied as new; deletes are not seen\n  weight: 0 rows, 0 B in 0 tables\n  products: in step",
   "too_much": "$ smugglr sync ./laptop/shop.db ./server/shop.db | sed \"s#$PWD#.#g\"\nTo see what the places are and what a sync meets: smugglr sync ./laptop/shop.db ./server/shop.db --discover\nsmugglr sync: too much\n  first sync: a row on one side only is copied as new; deletes are not seen\n  Too much for one sync: 2 rows, 40 B in 1 table.\n  Move it with: smugglr stash ./laptop/shop.db <dir> --key-file <path> --node <name> --whole, then smugglr retrieve ./server/shop.db <dir> --key-file <path> --node <name>",
   "unknown_type": "$ smugglr sync laptop/shop.db server/shop.db --sync-type hub 2>&1 | head -1\n--sync-type hub is not built yet",
-  "version": "$ smugglr --version\nsmugglr 0.6.5",
+  "version": "$ smugglr --version\nsmugglr 0.6.7",
   "watch_zero": "$ smugglr sync laptop/shop.db server/shop.db --watch 0 2>&1 | head -1\n--watch 0: give a number of seconds above 0"
 }

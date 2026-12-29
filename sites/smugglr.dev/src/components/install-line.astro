@@ -1,17 +1,18 @@
 ---
 /**
- * One install command and its Copy button on one row: the command wraps in
- * three quarters of the row, the button keeps its own width in the last
- * quarter, so it is never clipped on a phone. Copy puts exactly the command
- * on the clipboard. Rafters components and WrapCode, at the designer's sizes.
+ * One command and its Copy button in one box: rafters' code block surface,
+ * the command wrapping on the left, Copy on the right and centred on the
+ * command, so box and button always line up. Rafters ships no copy field that
+ * renders in Astro (its InputGroup does not), so this is the site's own.
+ * Copy puts exactly the command on the clipboard and says "Copied".
  *
  * @cognitive-load 2/10 - One command, one action
- * @accessibility The command is real text; Copy is a native button
+ * @accessibility The command is real text; Copy is a native button whose label changes to Copied, announced politely
  */
 import Button from "@/components/ui/button.astro";
-import Container from "@/components/ui/container.astro";
 import Typography from "@/components/ui/typography.astro";
-import WrapCode from "./wrap-code.astro";
+import { typographyClasses } from "@/components/ui/typography.classes";
+import { classy } from "@/lib/primitives/classy";
 
 interface Props {
   command: string;
@@ -22,22 +23,21 @@ interface Props {
 }
 
 const { command, id, prompt = false } = Astro.props;
+
+const box = classy(typographyClasses.codeblock, "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2 pe-2 overflow-visible");
+const code = classy("whitespace-pre-wrap");
+/** Each word of the command stays whole; a word wider than the line breaks inside itself. */
+const word = classy("inline-block max-w-full wrap-break-word");
+const words = command.split(" ");
 ---
 
-<Container columns={4} gap="2" data-install={command}>
-  <Container colSpan={3}>
-    <WrapCode>{prompt && <Typography as="span" color="warning">$ </Typography>}{command}</WrapCode>
-  </Container>
-  <Container colSpan={1}>
-    <Button id={`${id}-copy`} variant="primary">Copy</Button>
-  </Container>
-</Container>
+<div class={box} data-install={command}>
+  <code class={code}>{prompt && <Typography as="span" color="warning">$ </Typography>}{words.map((w, i) => (<>{i > 0 && " "}<span class={word}>{w}</span></>))}</code>
+  <Button id={`${id}-copy`} variant="ghost" size="sm" aria-live="polite">Copy</Button>
+</div>
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>("[data-install]")) {
-    const command = root.dataset.install;
-    root.querySelector("button")?.addEventListener("click", () => {
-      if (command) navigator.clipboard.writeText(command).catch(() => {});
-    });
-  }
+  import { bindInstallCopy } from "./install-copy.behavior";
+
+  bindInstallCopy();
 </script>
