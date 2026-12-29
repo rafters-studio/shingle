@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { isCopy, lead, page, published, splitTitle, target } from "../src/smugglr/docs-copy";
 
 describe("which paths are published, and where they land", () => {
-  it("publishes docs/*.md and examples/*/README.md, nothing deeper or else", () => {
+  it("publishes the named reader docs and examples/*/README.md, nothing else", () => {
     expect(published("docs/integer-keys.md")).toBe(true);
     expect(published("examples/hono-tab/README.md")).toBe(true);
+    // A doc not on the list is refused, the mesh protocol among them.
+    expect(published("docs/mesh-protocol.md")).toBe(false);
+    expect(published("docs/new-doc.md")).toBe(false);
     expect(published("docs/deep/x.md")).toBe(false);
     expect(published("README.md")).toBe(false);
     expect(published("examples/hono-tab/src/index.ts")).toBe(false);

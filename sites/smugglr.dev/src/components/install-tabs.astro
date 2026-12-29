@@ -6,7 +6,7 @@
  * `panel-<value>`, in place of that string. Same classes, same aria, same
  * bindTabs.
  *
- * @cognitive-load 2/10 - Two tabs; the visitor's own is open
+ * @cognitive-load 2/10 - Three tabs; the first is open
  * @accessibility tablist, tab and tabpanel roles and the roving tabindex from the score
  */
 import { tabs, tabsIds, tabsInstanceAria, type TabsConfig, type TabsPart } from "@/components/ui/tabs.behavior";
@@ -21,7 +21,7 @@ interface Tab {
 interface Props {
   id: string;
   tabs: Tab[];
-  /** The tab open on first paint; the visitor's platform replaces it once the page runs. */
+  /** The tab open on first paint. */
   value: string;
 }
 
@@ -78,15 +78,10 @@ const panels = await Promise.all(items.map(async (item) => Astro.slots.render(`p
 
 <script>
   import { bindTabs } from "@/components/ui/tabs.behavior";
-  import { bindInstallCopy, platformTab } from "./install-copy.behavior";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-install-tabs]")) {
     if (root.dataset["bound"] === "true") continue;
     root.dataset["bound"] = "true";
     bindTabs(root);
-    // Open on the visitor's own platform.
-    const wanted = platformTab();
-    if (wanted !== "unix") root.querySelector<HTMLElement>(`[data-part="trigger"][data-value="${wanted}"]`)?.click();
   }
-  bindInstallCopy();
 </script>

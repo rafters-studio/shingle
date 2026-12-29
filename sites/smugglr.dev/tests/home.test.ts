@@ -148,4 +148,9 @@ describe("home page, built", () => {
     expect(html).not.toContain("astro-island");
     expect(html).not.toMatch(/<meta name="description"[^>]*S3 relay/);
   });
+
+  it("gives every element its own id", () => {
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
 });

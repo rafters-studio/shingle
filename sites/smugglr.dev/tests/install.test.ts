@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest";
 const root = process.cwd();
 const html = readFileSync(join(root, "dist/index.html"), "utf8");
 const data = JSON.parse(readFileSync(join(root, ".astro/install-data.json"), "utf8")) as {
-  programs: Record<"smugglr" | "migratr", { tag: string; url: string }>;
-  crates: { name: string; version: string; description: string; command: string }[];
+  programs: Record<"smugglr", { tag: string; url: string }>;
+  crates: { name: string; version: string; command: string }[];
 };
 
 function decode(text: string): string {
@@ -31,11 +31,6 @@ const text = decode(section.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
 const unix = ["curl -fsSL https://smugglr.dev/install | bash", "curl -fsSL https://smugglr.dev/migratr/install | bash"];
 const windows = ["irm https://smugglr.dev/install.ps1 | iex", "irm https://smugglr.dev/migratr/install.ps1 | iex"];
 const rowsOf = (s: string) => [...s.matchAll(/data-install="([^"]*)"/g)].map((m) => decode(m[1] ?? ""));
-const crates = [
-  "smugglr-sync",
-  "migratr",
-  "forgr",
-];
 
 describe("home install section", () => {
   it("is one section under one heading, Install", () => {
@@ -80,11 +75,15 @@ describe("home install section", () => {
     expect(text).not.toMatch(/browser tab/i);
   });
 
+  it("names the store packages on the Web tab, with no npm install for them", () => {
+    expect(text).toMatch(/@smugglr\/zustand and @smugglr\/nanostores ?, from the same repo, make a store a view on a table\./);
+    expect(html).not.toMatch(/(npm|pnpm|yarn) (install|add|i) [^<]*@smugglr/);
+  });
+
   it("gives migratr and forgr one line, linking their own pages, and no installer here", () => {
     expect(section).toContain('href="/migratr/"');
     expect(section).toContain('href="/forgr/"');
     expect(rowsOf(section)).not.toContain(unix[1]);
-    expect(crates.length).toBe(3);
   });
 
   it("shows install once: the machine-readable summary repeats no installer (#217)", () => {

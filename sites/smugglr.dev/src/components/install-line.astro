@@ -37,18 +37,7 @@ const words = command.split(" ");
 </div>
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>("[data-install]")) {
-    const command = root.dataset.install;
-    const button = root.querySelector("button");
-    button?.addEventListener("click", () => {
-      if (!command) return;
-      navigator.clipboard
-        .writeText(command)
-        .then(() => {
-          button.textContent = "Copied";
-          setTimeout(() => (button.textContent = "Copy"), 2000);
-        })
-        .catch(() => {});
-    });
-  }
+  import { bindInstallCopy } from "./install-copy.behavior";
+
+  bindInstallCopy();
 </script>

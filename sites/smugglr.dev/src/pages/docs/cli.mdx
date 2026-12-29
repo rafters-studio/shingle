@@ -128,9 +128,9 @@ With `steering = "updated_at"` in the config, the preview and the run agree:
   ]}
 />
 
-smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in. Set them however you keep them:
+smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in. Set them however you keep secrets, never typed on the command line:
 
-<WrapCode>{"CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop"}</WrapCode>
+<WrapCode>{"smugglr sync ./shop.db d1://shop"}</WrapCode>
 
 Other database engines (postgres://, for example) are refused: smugglr keeps SQLite in step with SQLite. Every table needs a primary key; a table without one stops the run with exit 3. SQLite’s `sqlite_*` tables are always ignored, and so are D1’s `_cf_*` tables.
 

@@ -2,9 +2,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 /**
- * What the home page's install section shows, read when the site builds: each
- * program's latest GitHub release tag, and each crate's version and description
- * from the crates.io API. Nothing here is typed. A failed read throws, so the
+ * What the home page's install section shows, read when the site builds:
+ * smugglr's latest GitHub release tag, and its crate's version from the
+ * crates.io API. Nothing here is typed. A failed read throws, so the
  * build fails rather than shipping a stale or empty version.
  *
  * The values are also written to .astro/install-data.json, so the tests can
@@ -22,23 +22,16 @@ export interface Program {
 export interface Crate {
   name: string;
   version: string;
-  description: string;
   command: string;
-  /** What a program adds the crate for, in the site's words. */
-  job: string;
 }
 
 export interface InstallData {
-  programs: Record<"smugglr" | "migratr", Program>;
+  programs: Record<"smugglr", Program>;
   crates: Crate[];
 }
 
-/** The crates the home page's product cards add, one per product. */
-export const CRATES: { name: string; command: string; job: string }[] = [
-  { name: "smugglr-sync", command: "cargo add smugglr-sync", job: "smugglr" },
-  { name: "migratr", command: "cargo add migratr", job: "migratr" },
-  { name: "forgr", command: "cargo add forgr --dev --features fake", job: "forgr" },
-];
+/** The crate the Rust tab adds. */
+export const CRATE = { name: "smugglr-sync", command: "cargo add smugglr-sync" };
 
 const USER_AGENT = "smugglr.dev site build (https://smugglr.dev)";
 
@@ -68,7 +61,7 @@ export function tagFromUrl(finalUrl: string, asked: string): string {
   return tag;
 }
 
-async function program(name: "smugglr" | "migratr"): Promise<Program> {
+async function program(name: "smugglr"): Promise<Program> {
   const repo = `rafters-studio/${name}`;
   const url = `https://github.com/${repo}/releases/latest`;
   const response = await fetch(url, { redirect: "follow", headers: { "User-Agent": USER_AGENT } });
@@ -76,15 +69,13 @@ async function program(name: "smugglr" | "migratr"): Promise<Program> {
   return { name, repo, tag: tagFromUrl(response.url, url), url };
 }
 
-async function crate(spec: { name: string; command: string; job: string }): Promise<Crate> {
+async function crate(spec: typeof CRATE): Promise<Crate> {
   const url = `https://crates.io/api/v1/crates/${spec.name}`;
   const body = (await getJson(url)) as { crate?: unknown };
   return {
     name: spec.name,
     version: field(body.crate, "max_version", url),
-    description: field(body.crate, "description", url),
     command: spec.command,
-    job: spec.job,
   };
 }
 
@@ -92,9 +83,8 @@ let read: Promise<InstallData> | undefined;
 
 export function installData(): Promise<InstallData> {
   read ??= (async () => {
-    const [smugglr, migratr, ...crates] = await Promise.all([program("smugglr"), program("migratr"), ...CRATES.map(crate)]);
-    if (smugglr === undefined || migratr === undefined) throw new Error("install section: no release read");
-    const data: InstallData = { programs: { smugglr, migratr }, crates: crates as Crate[] };
+    const [smugglr, sync] = await Promise.all([program("smugglr"), crate(CRATE)]);
+    const data: InstallData = { programs: { smugglr }, crates: [sync] };
     const file = resolve(process.cwd(), ".astro/install-data.json");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
@@ -105,12 +95,6 @@ export function installData(): Promise<InstallData> {
 
 /** The installers, per platform. The commands are the site's, not read. */
 export const INSTALLERS = {
-  unix: {
-    smugglr: "curl -fsSL https://smugglr.dev/install | bash",
-    migratr: "curl -fsSL https://smugglr.dev/migratr/install | bash",
-  },
-  windows: {
-    smugglr: "irm https://smugglr.dev/install.ps1 | iex",
-    migratr: "irm https://smugglr.dev/migratr/install.ps1 | iex",
-  },
+  unix: { smugglr: "curl -fsSL https://smugglr.dev/install | bash" },
+  windows: { smugglr: "irm https://smugglr.dev/install.ps1 | iex" },
 } as const;

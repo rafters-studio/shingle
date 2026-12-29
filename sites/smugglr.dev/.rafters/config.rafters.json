@@ -27,7 +27,6 @@
   },
   "installed": {
     "components": [
-      "badge",
       "button",
       "card",
       "card-action",
@@ -37,8 +36,6 @@
       "card-title",
       "container",
       "grid",
-      "input",
-      "input-group",
       "sheet",
       "sidebar",
       "sidebar-content",

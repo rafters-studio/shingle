@@ -84,7 +84,8 @@ if (shape === "mesh") {
   }));
 }
 
-const id = `way-${shape}`;
+// Two ways share a shape, so the places make the marker's id this drawing's own.
+const id = `way-${shape}-${places.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 ---
 
 <svg

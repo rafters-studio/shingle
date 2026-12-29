@@ -39,7 +39,7 @@ Run it again. Nothing changed, so nothing moves.
 
 <WrapCode>{OUT.in_step}</WrapCode>
 
-Every block on this page was pasted from a run of the release binary, in a scratch directory, on local files; the mesh blocks come from two nodes on one machine.
+Every block on this page was pasted from a run of the release binary, in a scratch directory, on local files; the mesh blocks come from two nodes on one machine. The web app’s records come from a browser database syncing with `examples/hono-tab`.
 
 </ManualSection>
 
@@ -168,6 +168,16 @@ Every later sync runs when the app calls `db.sync()`, which returns the record. 
 <WrapCode out="web_sync">{WEB.web_sync}</WrapCode>
 
 The record is the same record the command line prints, as JSON.
+
+`@smugglr/zustand` and `@smugglr/nanostores` make a store a view on one table of that database, one item per row, keyed by the table’s one-column primary key. An item the app changes is written as its row, and a removed key deletes the row. After a sync, only the changed keys reload. The app still calls `db.sync()`. Both packages come from the smugglr repo; what npm has under these names is an older smugglr.
+
+With zustand, a middleware makes one field of the state the table’s rows:
+
+<WrapCode>{"import { createStore } from 'zustand/vanilla';\nimport { smugglr } from '@smugglr/zustand';\n\nconst store = createStore(\n  smugglr(() => ({ todos: {} }), {\n    tab: db,\n    table: 'todos',\n    collection: 'todos',\n  }),\n);"}</WrapCode>
+
+With nanostores, `bind` ties a map store to the table:
+
+<WrapCode>{"import { map } from 'nanostores';\nimport { bind } from '@smugglr/nanostores';\n\nconst todos = map({});\nbind(todos, { tab: db, table: 'todos' });"}</WrapCode>
 
 </ManualSection>
 

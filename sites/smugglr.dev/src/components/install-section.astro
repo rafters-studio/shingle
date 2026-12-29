@@ -78,6 +78,11 @@ const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.syn
               <a href="/docs/get-started/#web">A web app and its service</a>
             </p>
           </Container>
+          <Container as="article" padding="0">
+            <p>
+              <code>@smugglr/zustand</code> and <code>@smugglr/nanostores</code>, from the same repo, make a store a view on a table.
+            </p>
+          </Container>
         </Container>
       </Fragment>
     </InstallTabs>
@@ -90,19 +95,7 @@ const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.syn
 </SpacedSection>
 
 <script>
-  import { platformTab } from "./install-copy.behavior";
+  import { bindPlatformSwitch } from "./install-copy.behavior";
 
-  for (const root of document.querySelectorAll<HTMLElement>("[data-install-platforms]")) {
-    const show = (os: string) => {
-      for (const el of root.querySelectorAll<HTMLElement>("[data-os]")) el.hidden = el.dataset["os"] !== os;
-    };
-    show(platformTab());
-    for (const button of root.querySelectorAll<HTMLElement>("#unix-switch, #windows-switch")) {
-      button.addEventListener("click", () => {
-        const current = root.querySelector<HTMLElement>("[data-os]:not([hidden])")?.dataset["os"];
-        show(current === "windows" ? "unix" : "windows");
-        root.querySelector<HTMLElement>("[data-os]:not([hidden]) button")?.focus();
-      });
-    }
-  }
+  bindPlatformSwitch();
 </script>
