@@ -332,6 +332,10 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
       "The most a first sync may send on s50, in bytes or in units such as \"250 MB\" (decimal). 100 MB when unset."
     ],
     [
+      "max_value",
+      "The largest value a sync or the mesh carries. 2 MB when unset; D1 takes 950,000 bytes at most. A row holding a larger one is named as refused, and every other row moves."
+    ],
+    [
       "graveyard",
       "Seconds a change is carried and a delete’s tombstone kept, for stash and retrieve. 12 hours by default."
     ],
@@ -349,6 +353,8 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ]
   ]}
 />
+
+The mesh’s own settings are in the [Mesh](#mesh) section.
 
 [Pick your engine](/docs/pick-your-engine/) says when to name `2jz-gte`, how to read `last_sync` and what the engine does not do. [Dates in the steering column](/docs/how-smugglr-decides/#dates) says which text is read with no `format`.
 
