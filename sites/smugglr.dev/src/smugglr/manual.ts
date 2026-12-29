@@ -62,7 +62,7 @@ const written: ManualPage[] = [
       { num: "08", id: "config", title: "Config" },
       { num: "09", id: "exit-codes", title: "Exit codes" },
       { num: "10", id: "record", title: "The record" },
-      { num: "11", id: "limits", title: "What 0.6.5 does not do" },
+      { num: "11", id: "limits", title: "What 0.6.7 does not do" },
     ],
   },
   {

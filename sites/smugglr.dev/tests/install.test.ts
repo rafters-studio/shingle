@@ -46,7 +46,7 @@ describe("home install section", () => {
 
   it("has one thing to copy per way: smugglr's installer for each platform, and its crate", () => {
     const rows = [...section.matchAll(/data-install="([^"]*)"/g)].map((m) => decode(m[1] ?? ""));
-    expect(rows).toEqual([unix[0], windows[0], "cargo add smugglr-sync"]);
+    expect(rows).toEqual([unix[0], windows[0], "cargo add smugglr-sync", "pnpm add smugglr"]);
     expect(section).not.toMatch(/<input/);
     expect(section.match(/>\s*Copy\s*</g)?.length).toBe(rows.length);
   });
@@ -68,16 +68,19 @@ describe("home install section", () => {
     expect(text).toContain(`smugglr-sync ${sync?.version} · The smugglr docs`);
   });
 
-  it("shows the web package's two calls and says where it comes from, without the words browser tab", () => {
+  it("shows the web package's install and two calls, without the words browser tab", () => {
+    expect(rowsOf(section)).toContain("pnpm add smugglr");
     expect(text).toContain("await db.sync()");
-    expect(text).toContain("is not on npm yet");
+    expect(section).toContain('href="https://www.npmjs.com/package/smugglr"');
     expect(section).toContain('href="/docs/get-started/#web"');
     expect(text).not.toMatch(/browser tab/i);
   });
 
-  it("names the store packages on the Web tab, with no npm install for them", () => {
-    expect(text).toMatch(/@smugglr\/zustand and @smugglr\/nanostores ?, from the same repo, make a store a view on a table\./);
-    expect(html).not.toMatch(/(npm|pnpm|yarn) (install|add|i) [^<]*@smugglr/);
+  it("gives each store package its install command and its npm page", () => {
+    for (const name of ["@smugglr/zustand", "@smugglr/nanostores"]) {
+      expect(text).toContain(`pnpm add ${name}`);
+      expect(section).toContain(`href="https://www.npmjs.com/package/${name}"`);
+    }
   });
 
   it("gives migratr and forgr one line, linking their own pages, and no installer here", () => {

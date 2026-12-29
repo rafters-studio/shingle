@@ -53,7 +53,7 @@ const ways: Way[] = [
   },
   {
     name: "Web to host",
-    text: "A web app keeps its own SQLite database in the browser and syncs it with a service the app runs. The service answers for the rows that belong to the signed-in user. smugglr ships no server; the smugglr repo has an example service. The `@smugglr/web` package is not on npm yet; it comes from the smugglr repo.",
+    text: "A web app keeps its own SQLite database in the browser and syncs it with a service the app runs. The service answers for the rows that belong to the signed-in user. smugglr ships no server; the smugglr repo has an example service. In the browser it is the `smugglr` package: `pnpm add smugglr`.",
     command: "const db = await open({ endpoint, headers, schema });\nawait db.sync();",
     shape: "chain",
     places: ["Web app", "Your service", "Hub database"],

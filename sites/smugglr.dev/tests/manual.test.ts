@@ -64,8 +64,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.5 from the changelog copy", () => {
-    expect(version).toBe("0.6.5");
+  it("reads 0.6.7 from the changelog copy", () => {
+    expect(version).toBe("0.6.7");
   });
 
   for (const route of routes) {
@@ -115,8 +115,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.5] - 2026-12-28");
-    expect(copy).toContain("## [0.6.5] - 2026-12-28");
+    expect(headings).toContain("[0.6.7] - 2026-12-29");
+    expect(copy).toContain("## [0.6.7] - 2026-12-29");
   });
 
   it("is listed in llms.txt", () => {
@@ -128,7 +128,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.5 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.6.7 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -258,7 +258,7 @@ describe("the Windows installer redirect", () => {
   });
 });
 
-describe("text 0.6.5 made untrue", () => {
+describe("text 0.6.7 made untrue", () => {
   for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli", "docs/pick-your-engine"]) {
     it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
       const body = readFileSync(join(dist, page, "index.html"), "utf8");
@@ -267,9 +267,9 @@ describe("text 0.6.5 made untrue", () => {
     });
   }
 
-  it("get-started names tag v0.6.5 and gives the Windows line", () => {
+  it("get-started names tag v0.6.7 and gives the Windows line", () => {
     const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
-    expect(body).toContain("tag v0.6.5");
+    expect(body).toContain("tag v0.6.7");
     expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
   });
 });
@@ -284,6 +284,23 @@ describe("engine names", () => {
     const drawings = article("docs/pick-your-engine").filter((e) => e.name === "svg" && e.attributes["role"] === "img");
     expect(drawings).toHaveLength(2);
     for (const svg of drawings) expect(svg.attributes["aria-label"]).toBeTruthy();
+  });
+});
+
+describe("the browser package's name (smugglr 0.6.7)", () => {
+  // The changelog copies are the record of releases and keep the old words.
+  const files = readdirSync(dist, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(html|txt)$/.test(f) && !f.includes("changelog"));
+
+  it("no page says @smugglr/web or that a package is not on npm", () => {
+    for (const file of files) {
+      const body = readFileSync(join(dist, file), "utf8")
+        .split("\n---\n\n## ")
+        .filter((page) => !/^url: \S+\/changelog\/$/m.test(page.split("\n\n")[0] ?? ""))
+        .join("\n");
+      expect(body, file).not.toContain("@smugglr/web");
+      expect(body, file).not.toMatch(/not on npm/i);
+    }
   });
 });
 

@@ -258,7 +258,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.5. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.7. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -404,7 +404,7 @@ A shape difference is carried under `shape`:
 
 </ManualSection>
 
-<ManualSection id="limits" note="what 0.6.5 does not do">
+<ManualSection id="limits" note="what 0.6.7 does not do">
 
 - Retiring the previous mesh key. A node accepts the key before the newest with no end date; nothing removes it but taking it out of the key file.
 

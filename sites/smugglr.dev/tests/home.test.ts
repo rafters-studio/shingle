@@ -66,7 +66,7 @@ describe("home page, built", () => {
     expect([...ways].sort((a, b) => a - b)).toEqual(ways);
     expect(text).not.toMatch(/## \d+ MESH/);
     expect(text).toContain("A web app");
-    expect(text).toContain("is not on npm yet");
+    expect(text).toContain("pnpm add smugglr");
   });
 
   it("draws each way to sync in the band's 02, beside its words, its command and where it runs (#217)", () => {

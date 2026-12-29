@@ -60,6 +60,7 @@ describe("docs copied from the smugglr repo", () => {
     expect(all.map((c) => c.route)).toEqual([
       "/docs/examples/hono-multi/",
       "/docs/examples/hono-tab/",
+      "/docs/examples/stores/",
       "/docs/integer-keys/",
     ]);
   });

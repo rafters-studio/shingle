@@ -70,17 +70,18 @@ const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.syn
       </Fragment>
       <Fragment slot="panel-web">
         <Container gap="2" padding="0">
+          <InstallLine command="pnpm add smugglr" id="web-smugglr" />
           <WrapCode>{WEB}</WrapCode>
           <Container as="article" padding="0">
             <p>
-              The <code>@smugglr/web</code> package is not on npm yet; it comes from{" "}
-              <a href="https://github.com/rafters-studio/smugglr/tree/main/packages/web">the smugglr repo</a> ·{" "}
+              <a href="https://www.npmjs.com/package/smugglr"><strong>smugglr</strong> on npm</a> ·{" "}
               <a href="/docs/get-started/#web">A web app and its service</a>
             </p>
           </Container>
           <Container as="article" padding="0">
             <p>
-              <code>@smugglr/zustand</code> and <code>@smugglr/nanostores</code>, from the same repo, make a store a view on a table.
+              A store as a view on a table: <code>pnpm add @smugglr/zustand</code> (<a href="https://www.npmjs.com/package/@smugglr/zustand">npm</a>){" "}
+              or <code>pnpm add @smugglr/nanostores</code> (<a href="https://www.npmjs.com/package/@smugglr/nanostores">npm</a>).
             </p>
           </Container>
         </Container>
