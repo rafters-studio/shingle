@@ -127,11 +127,41 @@ On `s50`, `--sync-mode source` keeps the source’s copy and `target` the target
 
 </ManualSection>
 
-<ManualSection id="hosted" note="Cloudflare D1">
+<ManualSection id="libsql" note="Turso, Bunny Database, your own server">
+
+A libSQL place is `libsql://<host>`: a database at Turso or at Bunny Database, or a libSQL server of your own. A server without TLS is `libsql://<host>:<port>?tls=0`. The address takes nothing else.
+
+smugglr reads the token from `LIBSQL_AUTH_TOKEN`. A server without TLS is sent one only when the variable is set. A missing variable is refused by name, with exit `2`:
+
+<WrapCode>{OUT.libsql_missing}</WrapCode>
+
+smugglr moves rows and never creates a table, so the database needs the tables first; your service’s own shell or dashboard runs the statements. An empty database stops the run:
+
+<WrapCode>{OUT.libsql_no_tables}</WrapCode>
+
+With the tables there, the preview and the run agree. These blocks are runs against a libSQL server on the same machine, sqld 0.24.31:
+
+<WrapCode>{OUT.libsql_dry}</WrapCode>
+
+<WrapCode>{OUT.libsql_run}</WrapCode>
+
+<WrapCode>{OUT.libsql_in_step}</WrapCode>
+
+To sync two services with each other, name the variable that holds each one’s token in the config:
+
+<WrapCode>{"# $XDG_CONFIG_HOME/smugglr/config.toml\n[places.\"libsql://shop-ada.turso.io\"]\nauth_var = \"TURSO_TOKEN\"\n\n[places.\"libsql://shop-ada.lite.bunnydb.net\"]\nauth_var = \"BUNNY_TOKEN\""}</WrapCode>
+
+A libSQL server gives 10 MB in one answer; a table that takes more is read in pages by its primary key. It takes a value of up to 2.375 MB. A server with TLS needs a certificate from a public authority. [`examples/libsql`](https://github.com/rafters-studio/smugglr/tree/main/examples/libsql) in the smugglr repo is a shop kept in step this way.
+
+</ManualSection>
+
+<ManualSection id="hosted" note="d1://<database-name>">
 
 A D1 place is `d1://<database-name>`. smugglr reads the account and token from `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; the token needs D1 edit permission. A missing variable is refused by name, with exit `2`.
 
 <WrapCode>{OUT.d1_missing}</WrapCode>
+
+D1 gives 50 MB in one answer; a table that takes more is read in pages by its primary key.
 
 smugglr keeps no secrets and has no environment of its own. It reads the two variables from the environment it runs in:
 
@@ -148,6 +178,18 @@ Ignore the table, and the check skips it. D1’s own `_cf_*` tables are ignored 
 <WrapCode>{OUT.ignored}</WrapCode>
 
 --table does not narrow the shape check: every table both places hold is checked, so a mismatch in a table you did not name still stops the run.
+
+</ManualSection>
+
+<ManualSection id="rqlite" note="one of its nodes">
+
+An rqlite place is `rqlite://<host>:<port>`, or `rqlite://<host>:<port>?tls=0` for a node without TLS. When the cluster asks for a name and password, smugglr reads them from `RQLITE_AUTH`, as `name:password`, or from the variable `auth_var` names. The tables go in first; rqlite’s own shell runs the statements.
+
+For a cluster, pick one node, or one host name, and use it every time. smugglr knows a database by its address, so under another one the next run is a first sync, which sees no deletes and brings deleted rows back.
+
+<WrapCode>{OUT.rqlite_run}</WrapCode>
+
+<WrapCode>{OUT.rqlite_in_step}</WrapCode>
 
 </ManualSection>
 

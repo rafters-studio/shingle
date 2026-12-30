@@ -10,11 +10,13 @@
         "03 After the first sync",
         "04 Read the record",
         "05 A row changed in both places",
-        "06 A hosted place",
-        "07 A web app and its service",
-        "08 A large first sync",
-        "09 A mesh of nodes",
-        "10 Next"
+        "06 A libSQL database",
+        "07 Cloudflare D1",
+        "08 rqlite",
+        "09 A web app and its service",
+        "10 A large first sync",
+        "11 A mesh of nodes",
+        "12 Next"
       ],
       "blocks": [
         "first_dry",
@@ -27,9 +29,16 @@
         "partial",
         "source_dry",
         "source_run",
+        "libsql_missing",
+        "libsql_no_tables",
+        "libsql_dry",
+        "libsql_run",
+        "libsql_in_step",
         "d1_missing",
         "shape",
         "ignored",
+        "rqlite_run",
+        "rqlite_in_step",
         "stash",
         "retrieve",
         "retrieve_again",
@@ -207,6 +216,13 @@
     "ls_back": "$ sed -i.bak 's/^notes = .*/notes = \"2026-12-01T00:00:00.000Z\"/' config/smugglr/config.toml\n$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  notes: moved, 0 to target, 1 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source",
     "ls_remove": "$ sed -i.bak '/^notes = /d' config/smugglr/config.toml\n$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  notes: moved, 0 to target, 1 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source",
     "del_sync": "$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  notes: moved, 0 to target, 1 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ sqlite3 laptop/shop.db \"select id from notes order by id\"\nn2\nn3\n$ sqlite3 server/shop.db \"select id from notes order by id\"\nn1\nn2\nn3",
-    "del_whole": "$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  read whole: notes (a row has no steering value)\n  notes: moved, 1 to target, 1 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ sqlite3 laptop/shop.db \"select id from notes order by id\"\nn1\nn2\nn3\nn4"
+    "del_whole": "$ smugglr sync laptop/shop.db server/shop.db\nsmugglr sync: done\n  read whole: notes (a row has no steering value)\n  notes: moved, 1 to target, 1 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ sqlite3 laptop/shop.db \"select id from notes order by id\"\nn1\nn2\nn3\nn4",
+    "libsql_missing": "$ smugglr sync shop.db libsql://shop-ada.turso.io 2>&1 | head -1\nlibsql://shop-ada.turso.io needs LIBSQL_AUTH_TOKEN, and it is not set",
+    "libsql_no_tables": "$ smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'\nsmugglr sync: stopped\n  first sync: a row on one side only is copied as new; deletes are not seen\n  shape: The target has no tables. smugglr stopped before reading any row and wrote nothing. smugglr never changes a shape. Give both places the same shape, then run again.\nTo see what the places are and what a sync meets: smugglr sync shop.db libsql://127.0.0.1:8080?tls=0 --discover\n$ echo $?\n3",
+    "libsql_dry": "$ smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0' --dryrun\nsmugglr sync: preview\n  first sync: a row on one side only is copied as new; deletes are not seen\n  weight: 6 rows, 146 B in 2 tables\n  album: would move, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n  artist: would move, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source",
+    "libsql_run": "$ smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'\nsmugglr sync: done\n  first sync: a row on one side only is copied as new; deletes are not seen\n  weight: 6 rows, 146 B in 2 tables\n  album: moved, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n  artist: moved, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ echo $?\n0",
+    "libsql_in_step": "$ smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'\nsmugglr sync: done\n  album: in step\n  artist: in step",
+    "rqlite_run": "$ smugglr sync shop.db 'rqlite://127.0.0.1:4001?tls=0'\nsmugglr sync: done\n  first sync: a row on one side only is copied as new; deletes are not seen\n  weight: 6 rows, 146 B in 2 tables\n  album: moved, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n  artist: moved, 3 to target, 0 to source, 0 deleted in target, 0 deleted in source, 0 overwritten in target, 0 overwritten in source\n$ echo $?\n0",
+    "rqlite_in_step": "$ smugglr sync shop.db 'rqlite://127.0.0.1:4001?tls=0'\nsmugglr sync: done\n  album: in step\n  artist: in step"
   }
 }

@@ -116,21 +116,35 @@ With `steering = "updated_at"` in the config, the preview and the run agree:
       "none"
     ],
     [
-      "http://…, https://…",
-      "A service that speaks HTTP-SQL.",
-      "none sent: smugglr adds no credentials of its own to the request"
+      "libsql://<host>",
+      "A libSQL database: Turso, Bunny Database or a server of your own. A server without TLS is libsql://<host>:<port>?tls=0.",
+      "LIBSQL_AUTH_TOKEN, or the variable auth_var names; a server without TLS is sent one only when it is set."
     ],
     [
       "d1://<database-name>",
       "A Cloudflare D1 database.",
       "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, read from the environment; a missing one is refused by name, with exit 2. The token needs D1 edit permission."
+    ],
+    [
+      "rqlite://<host>:<port>",
+      "An rqlite database, by one of its nodes, the same one every time. A node without TLS is rqlite://<host>:<port>?tls=0.",
+      "RQLITE_AUTH, as name:password, or the variable auth_var names, when the cluster asks for one."
+    ],
+    [
+      "http://…, https://…",
+      "A server you write yourself, speaking HTTP-SQL.",
+      "none sent: smugglr adds no credentials of its own to the request"
     ]
   ]}
 />
 
-smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in:
+smugglr keeps no secrets and has no environment of its own; it reads a hosted place’s variables from the environment it runs in:
+
+<WrapCode>{"LIBSQL_AUTH_TOKEN=<token> smugglr sync ./shop.db libsql://<host>"}</WrapCode>
 
 <WrapCode>{"CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop"}</WrapCode>
+
+[Get started](/docs/get-started/) walks through [libSQL](/docs/get-started/#libsql), [D1](/docs/get-started/#hosted) and [rqlite](/docs/get-started/#rqlite).
 
 Other database engines (postgres://, for example) are refused: smugglr keeps SQLite in step with SQLite. Every table needs a primary key; a table without one stops the run with exit 3. SQLite’s `sqlite_*` tables are always ignored, and so are D1’s `_cf_*` tables.
 
@@ -333,7 +347,15 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "max_value",
-      "The largest value a sync or the mesh carries. 2 MB when unset; D1 takes 950,000 bytes at most. A row holding a larger one is named as refused, and every other row moves."
+      "The largest value a sync or the mesh carries. 2 MB when unset; libSQL takes 2.375 MB at most and D1 950,000 bytes. A row holding a larger one is named as refused, and every other row moves."
+    ],
+    [
+      "max_answer",
+      "The most one answer of a service may carry when rows are read, in bytes or a size such as \"20 MB\", for every service or for one under [places.\"<address>\"]. Unset: 50 MB from D1, 10 MB from libSQL, and rqlite or an HTTP-SQL service is asked for a whole table until it refuses one. A larger table is read in pages by its primary key."
+    ],
+    [
+      "auth_var",
+      "None when unset. Under [places.\"<address>\"], the variable that holds that libSQL service’s token, or that rqlite service’s name and password."
     ],
     [
       "graveyard",
@@ -360,7 +382,7 @@ The mesh’s own settings are in the [Mesh](#mesh) section.
 
 <WrapCode>{OUT.engine_unknown}</WrapCode>
 
-<WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\""}</WrapCode>
+<WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\"\n\n[places.\"d1://shop\"]\nmax_answer = \"5 MB\""}</WrapCode>
 
 </ManualSection>
 
@@ -375,7 +397,7 @@ The mesh’s own settings are in the [Mesh](#mesh) section.
     ],
     [
       "2",
-      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
+      "Usage error: a bad flag or place, a missing variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
     ],
     [
       "3",

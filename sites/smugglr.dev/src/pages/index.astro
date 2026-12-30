@@ -72,8 +72,10 @@ const SECTIONS: Sec[] = [
         head: ["place", "address", "credentials"],
         rows: [
           ["A local SQLite file", "`./shop.db`", "None."],
-          ["A service that speaks HTTP-SQL", "`https://...`", "smugglr sends none of its own."],
+          ["libSQL: Turso, Bunny Database or your own server", "`libsql://<host>`, with `?tls=0` for a server without TLS", "`LIBSQL_AUTH_TOKEN`, read from the environment smugglr runs in."],
           ["Cloudflare D1", "`d1://shop`", "`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, read from the environment smugglr runs in."],
+          ["rqlite", "`rqlite://<host>:<port>`, with `?tls=0` for a node without TLS", "`RQLITE_AUTH`, as `name:password`, when the cluster asks for one."],
+          ["A server you write yourself, speaking HTTP-SQL", "`https://...`", "smugglr sends none of its own."],
           ["A web app", "Through the `smugglr` package and the endpoint the app names.", "The headers the app's sign-in needs."],
         ],
       },
@@ -117,7 +119,7 @@ const SECTIONS: Sec[] = [
         head: ["code", "meaning"],
         rows: [
           ["`0`", "Done, or a dry run. Every row written was read back as written."],
-          ["`2`", "Refused before anything was read or written: a bad flag, place or config, or a missing D1 variable."],
+          ["`2`", "Refused before anything was read or written: a bad flag, place or config, or a missing variable."],
           ["`3`", "Stopped before writing anything."],
           ["`4`", "Wrote something and is not done. Run it again; a stopped table stops again until its rows are settled."],
           ["`5`", "Too much for one sync. Nothing was sent."],
@@ -131,7 +133,7 @@ const SECTIONS: Sec[] = [
     note: "true of smugglr 0.6.7",
     blocks: [
       { kind: "p", text: "A first sync cannot see deletes, because there is no last agreement to compare with. A table without a primary key stops the sync." },
-      { kind: "p", text: "D1 refuses a query whose result is over 50 MB, and smugglr reads each D1 table in one query, so a table over 50 MB stops the sync. Put it in the config's ignore list and move it another way." },
+      { kind: "p", text: "A service gives only so much in one answer. A table that does not fit is read in pages by its primary key; a row that does not fit by itself stops the sync, and the table is named." },
     ],
   },
 ];

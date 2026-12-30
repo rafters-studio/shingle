@@ -333,7 +333,7 @@ describe("what a web page needs before the example runs", () => {
 });
 
 describe("the config settings tables", () => {
-  it("have, between them, a row for every setting smugglr 0.6.7's config reads but [migratr]'s", () => {
+  it("have, between them, a row for every setting smugglr 0.7.0's config reads but [migratr]'s", () => {
     const keys = new Set<string>();
     const tables = article("docs/cli").filter((e) => e.name === "table");
     // The general table and the mesh section's own.
@@ -350,8 +350,8 @@ describe("the config settings tables", () => {
         if (n.type === ELEMENT_NODE && n.name === "code") keys.add(text(n));
       });
     }
-    // crates/smugglr/src/config.rs at v0.6.7, and last_sync, which 2jz-gte writes.
-    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "[migratr] dir", "[migratr] safe"];
+    // crates/smugglr/src/config.rs at smugglr d054e26 (0.7.0), and last_sync, which 2jz-gte writes.
+    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "max_answer", "auth_var", "[migratr] dir", "[migratr] safe"];
     // Left out on purpose: the site does not show the migratr carry in smugglr sync.
     const leftOut = ["[migratr] dir", "[migratr] safe"];
     expect([...keys].sort()).toEqual(read.filter((key) => !leftOut.includes(key)).sort());
@@ -360,6 +360,26 @@ describe("the config settings tables", () => {
   it("links the mesh section from under the general table", () => {
     const link = article("docs/cli").find((e) => e.name === "a" && e.attributes["href"] === "#mesh" && text(e) === "Mesh");
     expect(link).toBeDefined();
+  });
+});
+
+describe("hosted places (smugglr 0.7.0)", () => {
+  const read = (route: string): string => readFileSync(join(dist, route, "index.html"), "utf8");
+
+  it("leads with libSQL on the home page's ways and places, before D1, rqlite and HTTP-SQL", () => {
+    const body = read("");
+    const places = body.slice(body.indexOf("03</span> PLACES"), body.indexOf("04</span>"));
+    const at = ["libsql://", "d1://", "rqlite://", "https://..."].map((address) => places.indexOf(address));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(body).toContain("libsql://shop-ada.turso.io");
+  });
+
+  it("no page says a large table stops a sync, or that Bunny was tested", () => {
+    for (const route of ["", "docs/cli", "docs/get-started", "docs/how-smugglr-decides"]) {
+      expect(read(route), route).not.toMatch(/over 50 MB stops/);
+      expect(read(route), route).not.toMatch(/tested (with|against|on) Bunny/i);
+    }
   });
 });
 
