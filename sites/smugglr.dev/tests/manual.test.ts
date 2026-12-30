@@ -376,7 +376,7 @@ describe("version helper", () => {
   });
 });
 
-// Hashes of the <main> of each /migratr/ page as it now stands: the v0.3.0 docs,
+// Hashes of the <main> of each /migratr/ page as it now stands: the v0.3.1 docs,
 // the shared installer and wrapping code (#190). The site's nav and footer sit
 // outside <main>, so they may change. A deliberate change to a migratr page
 // refreshes this fixture; anything else that moves a hash is a regression.
