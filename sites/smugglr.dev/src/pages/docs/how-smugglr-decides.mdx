@@ -1,0 +1,242 @@
+---
+title: "How smugglr decides"
+description: "What smugglr compares, what it remembers, and when it stops rather than guess."
+layout: "../../layouts/Manual.astro"
+---
+
+import ManualSection from "@/src/components/ManualSection.astro";
+import ManualTable from "@/src/components/ManualTable.astro";
+import WrapCode from "@/components/wrap-code.astro";
+import OUT from "@/src/smugglr/manual-output.json";
+
+<ManualSection id="hash" note="16 bytes of BLAKE3">
+
+smugglr compares rows by a 16-byte BLAKE3 hash of each row’s contents. The hash is taken over SQLite’s `quote()` text of each column, in column order, each prefixed by its length so one column cannot run into the next. A place computes the hash where the rows live and returns the key and the hash; smugglr reads a row’s values only for the keys that differ.
+
+</ManualSection>
+
+<ManualSection id="memory" note="per key, per pair of places">
+
+On `s50`, the default engine, smugglr remembers for each pair of places every key’s last agreed hash, saved at the end of a run that finished. Comparing each side with that hash tells it which side changed. The memory is smugglr’s own files in its config directory, one folder per pair of places, named by a hash of the two addresses and the same whichever place is named first. Nothing is written into either database. A pair with no folder has never synced, so its next sync is a first sync. `2jz-gte` keeps one date per table instead; see [Pick your engine](/docs/pick-your-engine/).
+
+</ManualSection>
+
+<ManualSection id="one-or-both" note="--sync-mode">
+
+<ManualTable
+  head={["the row","what happens"]}
+  rows={[
+    [
+      "changed on one side",
+      "It moves to the other side. An insert is copied, an edit is carried over, a delete is applied."
+    ],
+    [
+      "changed on both sides",
+      "It stops and is named, unless --sync-mode says which copy wins."
+    ]
+  ]}
+/>
+
+<WrapCode>{OUT.moved_dry}</WrapCode>
+
+<WrapCode>{OUT.stop}</WrapCode>
+
+The table and the two runs above are `s50`. On `2jz-gte`, of two copies that differ, the one further on by the steering column is kept, under every `--sync-mode`; the mode decides only where the values give no order, and under `stop` or `last` one such row halts the whole run before a row is written. `2jz-gte` carries no deletes.
+
+On `s50`, a stopped table holds back only its own rows. Other tables move, and the run exits 4 instead of 3. The sync modes are listed in the [CLI reference](/docs/cli/).
+
+</ManualSection>
+
+<ManualSection id="conditional" note="a row that moved on is never overwritten">
+
+Each write is conditional on the row as smugglr read it. If the row has moved on since smugglr read it, the write does not happen.
+
+</ManualSection>
+
+<ManualSection id="read-back" note="the hashes must match">
+
+After writing, smugglr reads the rows back. The hash it reads must match the hash it wrote. A row that reads back different keeps, on `s50`, its last agreed hash, the run is not done, and it exits 4.
+
+</ManualSection>
+
+<ManualSection id="cut-off" note="the journal">
+
+While a run writes, the pair’s folder holds a journal, one line per row, written and flushed before the row is. A run cut off part-way leaves it, and the next run finishes it first. Running again is safe: writing a row a second time leaves it as the first write did.
+
+Exit code `4` says a run wrote something and is not done. A crash cannot say whether it wrote, so it exits 4 as well.
+
+</ManualSection>
+
+<ManualSection id="first-sync" note="no history yet">
+
+A first sync between two places has no last agreed hash to compare with, so it cannot see deletes: a row on one side only is copied as new. It also weighs itself before sending anything. `max_wire` in the config sets the most it may send; unset, it is 100 MB. A first sync heavier than that stops with exit code `5` and names `smugglr stash` and `smugglr retrieve` as the way to move it. `2jz-gte` does not hold a first sync to `max_wire`.
+
+<WrapCode>{OUT.too_much}</WrapCode>
+
+A retrieve does not give the pair a history. The next `smugglr sync` between those places is still a first sync; the rows already match, so none move.
+
+</ManualSection>
+
+<ManualSection id="shapes" note="smugglr never changes a shape">
+
+Before reading any row, smugglr checks that the two places hold the same tables, and that each table has the same columns, types and order. If they differ, the run stops, names the difference, and writes nothing. smugglr never changes a shape. A table without a primary key stops the run the same way.
+
+<WrapCode>{OUT.shape}</WrapCode>
+
+The check covers every table both places hold, whatever `--table` names. Naming one table does not skip the others.
+
+<WrapCode>{OUT.shape_table}</WrapCode>
+
+</ManualSection>
+
+<ManualSection id="ignored" note="sqlite_*, _cf_*, and your ignore list">
+
+SQLite’s own `sqlite_*` tables and a place’s internal tables, such as D1’s `_cf_*` tables, are always ignored. The config’s `ignore` list adds more, by name or by pattern. An ignored table is never read, hashed, written or sent, and the shape check skips it. This is how a shared database keeps tables a sync should not touch out of the sync.
+
+<WrapCode>{OUT.ignored}</WrapCode>
+
+</ManualSection>
+
+<ManualSection id="foreign-keys" note="parents first, children first">
+
+A sync writes rows parents before children, and deletes them children before parents. The deletes are `s50`’s: [`2jz-gte` carries none](/docs/pick-your-engine/). A place that enforces foreign keys without a cascade takes a parent’s delete only after its children’s, so here the orders go before the customer they belong to. The record lists the tables parents first; the deletes are made in the other order. `smugglr retrieve` and the mesh do not write in this order; only a sync does. A browser sync takes the same order, from the foreign keys of the tab’s own schema. The blocks below come from the command line; none of them was captured from a browser.
+
+<WrapCode>{OUT.fk_order_dry}</WrapCode>
+
+<WrapCode>{OUT.fk_order_run}</WrapCode>
+
+A parent’s deletes wait while a table that references it, directly or through others, is not written in full by the run: left out by `--table`, stopped, or holding a row that was refused or read back different. Rows of that table may not have moved yet, and a cascade in the other place would take them. The record names the held rows and the tables they wait for, and says why. Nothing was written, so the run is not done and exits 3. The first run that syncs those tables makes the deletes.
+
+<WrapCode>{OUT.fk_hold}</WrapCode>
+
+<WrapCode>{OUT.fk_hold_done}</WrapCode>
+
+On `s50`, a row the run would write into a place that enforces foreign keys, referencing a row that place does not hold and the run does not write there, stops by name instead of being refused. Most often its parent was deleted there while the other place pointed the row at it. The run goes on with every other row, and the parent’s delete is held, so the row is not lost where it is. A preview names the same rows.
+
+<WrapCode>{OUT.fk_stop_dry}</WrapCode>
+
+<WrapCode>{OUT.fk_stop}</WrapCode>
+
+The person settles it. Put the parent back where it was deleted, or delete the row, or point it at a row both places hold. The next run is done, and the one after is in step.
+
+<WrapCode>{OUT.fk_settled}</WrapCode>
+
+<WrapCode>{OUT.fk_settled_again}</WrapCode>
+
+<ManualTable
+  head={["exit","what happened in these runs"]}
+  rows={[
+    [
+      "0",
+      "Done, or a preview, including a preview that names rows a real run would stop."
+    ],
+    [
+      "3",
+      "Stopped before writing anything: the held delete above, or a stopped row when no other row was written."
+    ],
+    [
+      "4",
+      "Wrote something and is not done: the stopped row above, which the run reached after it had deleted another row. Settle the row, then run it again."
+    ]
+  ]}
+/>
+
+`2jz-gte` does not name such a row, so a place that enforces foreign keys refuses it on every run. A cascade can still take rows nobody deleted in two cases: a parent’s delete takes the rows of an ignored table that reference it in the other place, even one moved to another parent where the delete was made; and a row pointed at a deleted parent, taken by a place that does not enforce foreign keys, can go with that parent in the other place. A place that does not enforce foreign keys is not checked, and a reference to columns other than the referenced table’s key is left to the place. One change needs the other order: a row in a table that foreign keys reference is deleted and its `UNIQUE` value given to another row, new or old, both since the last sync. The other place still holds the deleted row, refuses the value with `UNIQUE constraint failed`, exit 4, and so does every run after it, with nothing lost. In the place that changed, give the row that now holds the value a temporary one and sync; then set the value back and sync again. A table’s rows go in batches of 20,000, each its own transaction, so a thread of rows referencing each other across batches can stop every run. Tables in a foreign-key cycle delete in name order, and without a cascade one can be refused.
+
+</ManualSection>
+
+<ManualSection id="dates" note="read as moments, never rewritten">
+
+`--sync-mode last` and `2jz-gte` read the steering value of both copies as moments in time, so `2026-12-26 15:00:00` is later than `2026-12-26T08:00:00.000Z`. smugglr never changes a date in a database: a row that moves carries the text it had. With nothing set it reads:
+
+<ManualTable
+  head={["stored","read as"]}
+  rows={[
+    [
+      "2026-12-26, 2026-12-26 15:00, 2026-12-26 15:00:00, 2026-12-26T15:00:00.000Z, 2026-12-26T07:00:00-08:00",
+      "The date and time: UTC when it has no zone, midnight when it has no time."
+    ],
+    [
+      "a number up to 253402300799",
+      "Seconds since 1970."
+    ],
+    [
+      "a larger number",
+      "Milliseconds since 1970."
+    ],
+    [
+      "a UUIDv7, as text with or without hyphens or as a 16-byte blob",
+      "The time in it."
+    ]
+  ]}
+/>
+
+A version number is read the same way and orders as the number it is: 10 is further on than 9. A number with a fraction below 5373484.5, such as a Julian day, is not a date; it orders against other numbers only, and `2jz-gte` reads its table whole.
+
+Any other text needs `format`, in strftime notation, beside the `steering` it belongs to. Here day first for every table, and month first for one:
+
+<WrapCode>{"steering = \"updated_at\"\nformat = \"%d/%m/%Y\"\n\n[tables.orders]\nsteering = \"modified\"\nformat = \"%m/%d/%Y %I:%M %p\""}</WrapCode>
+
+The first reads `31/12/2026`, the second `12/31/2026 03:00 PM`. A table that names its own `steering` and no `format` has none; one that gives only `format` uses it on the column named for every table. With a `format`, text is read that way and no other. Digits stored as text are text: `format = "%s"` reads seconds.
+
+smugglr does not guess. A value it cannot read has no order, as if the row had no steering value, so two copies that differ follow `--sync-mode`, and under `stop` or `last` the row stops. Here `n1` is stamped `03/04/2026` on the laptop and `20/03/2026` on the server, on `2jz-gte`, with no `format`:
+
+<WrapCode>{OUT.date_noformat}</WrapCode>
+
+With `format = "%d/%m/%Y"` the laptop’s copy is April 3 and is kept:
+
+<WrapCode>{OUT.date_format}</WrapCode>
+
+On `2jz-gte`, a table whose steering column has a `format` is read whole on every sync: how such text sorts does not say when it is. Here a row stamped `2026-04-05`, which does not fit the format, is added on the laptop. It moves, and the record names the column:
+
+<WrapCode>{OUT.date_misfit}</WrapCode>
+
+A `format` that is not strftime notation, cannot give a whole date, or uses `%Z` is a usage error, exit 2:
+
+<WrapCode>{OUT.date_badformat}</WrapCode>
+
+</ManualSection>
+
+<ManualSection id="mesh" note="smugglr mesh">
+
+The mesh uses the same rules to decide a change as a direct sync on `s50`: what a row means, when it stops, and what the graveyard remembers do not change. What differs is how a change travels. Each change is one signed envelope, sealed under the shared key, and sent as it happens.
+
+<ManualTable
+  head={["step","what happens"]}
+  rows={[
+    [
+      "Find peers",
+      "A node announces itself by broadcast, and to the addresses in the peers setting on a network with no broadcast. It learns a peer’s address from where its datagrams come from."
+    ],
+    [
+      "First send",
+      "Unicast to every peer the node knows, in a window that starts at 32 changes, grows as peers acknowledge, and holds at most 1,000. It shrinks on a full send buffer or acknowledgements slowing, never because a datagram was lost."
+    ],
+    [
+      "Acknowledge",
+      "A peer acknowledges a change once it has decided it: applied, skipped as a repeat, or stopped or dropped and named. Received and decided, not applied."
+    ],
+    [
+      "Resend",
+      "A change a peer skipped while acknowledging later ones is resent at once. Otherwise a resend waits about two round trips, between 50 ms and 300 ms, and takes at most a quarter of what the node sends while first sends wait. A peer that has stopped acknowledging is resent to on a doubling interval, 10 seconds to 160."
+    ],
+    [
+      "Echo",
+      "A node that applies a change rebroadcasts it once, 2 to 4 seconds later, unless it heard it two more times meanwhile."
+    ],
+    [
+      "Backpressure",
+      "Unacknowledged changes wait in an outbox in smugglr’s own files. At the backpressure setting (6 MB) the node takes no new changes in until acknowledgements bring it down; they stay in the database to be found again by their hashes."
+    ]
+  ]}
+/>
+
+A change dies at its sunset, the sender’s clock plus the graveyard setting. A node that starts after being away longer than the sunset says so and names stash and retrieve; the changes it missed are not resent; when an awake peer holds the rows, it takes a stash from that peer over the mesh instead. A change a node drops is named with its change hash and kept in a dropped log; --replay decides it again. A row too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole. Clocks should agree to within one twelfth of the sunset.
+
+</ManualSection>
+
+<ManualSection id="limits" note="said in the same breath">
+
+smugglr stores no data of its own; it moves rows between places. It sends no credentials to an HTTP-SQL place. A first sync cannot see deletes. A retrieve leaves the pair’s next sync a first sync. In a mesh, the previous key is accepted with no end date.
+
+</ManualSection>

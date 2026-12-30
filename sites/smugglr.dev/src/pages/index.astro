@@ -1,0 +1,202 @@
+---
+import Base from "@/src/layouts/Base.astro";
+import BandHead from "@/components/band-head.astro";
+import BandSection from "@/components/band-section.astro";
+import InstallSection from "@/components/install-section.astro";
+import WaysSection from "@/components/ways-section.astro";
+import SpacedSection from "@/components/spaced-section.astro";
+import SyncStage from "@/components/sync-stage.astro";
+import WrapCode from "@/components/wrap-code.astro";
+import Container from "@/components/ui/container.astro";
+import Table from "@/components/ui/table.astro";
+import {
+  tableBodyClasses,
+  tableCellClasses,
+  tableHeadClasses,
+  tableHeaderClasses,
+  tableRowClasses,
+} from "@/components/ui/table.classes";
+import { Code, P } from "@/components/ui/typography.astro";
+import MANUAL from "@/src/smugglr/manual-output.json";
+
+const LEDE =
+  "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
+
+// Captured from the smugglr 0.6.7 release binary by scripts/capture-manual.sh; never typed.
+const OUT = {
+  moved_dry: MANUAL.moved_dry,
+  moved_json: MANUAL.moved_json,
+};
+
+type Block =
+  | { kind: "p"; text: string; code?: string; engine?: true }
+  | { kind: "table"; head: string[]; rows: string[][] }
+  | { kind: "out"; name: keyof typeof OUT }
+  | { kind: "ways" };
+
+/** Text with `code` spans: the even parts are text, the odd parts code. */
+const spans = (text: string): string[] => text.split("`");
+
+interface Sec {
+  num: string;
+  title: string;
+  note: string;
+  blocks: Block[];
+}
+
+const SECTIONS: Sec[] = [
+  {
+    num: "01",
+    title: "SCOPE",
+    note: "what it does",
+    blocks: [
+      { kind: "p", text: "smugglr keeps SQLite databases in step: one Rust binary, also Rust crates and a browser package. s50, the default engine, compares every row by a hash of its contents, so only rows that changed move. A row changed in both places stops the sync and is named; nothing is overwritten unless you say so.", engine: true },
+      { kind: "p", text: "`smugglr sync <a> <b> --discover` says what two places are and what a sync between them would meet, and writes nothing. `smugglr exec` runs migratr's statements on a place." },
+    ],
+  },
+  {
+    num: "02",
+    title: "WAYS TO SYNC",
+    note: "pick the one that fits",
+    blocks: [
+      { kind: "ways" },
+    ],
+  },
+  {
+    num: "03",
+    title: "PLACES",
+    note: "what an address looks like",
+    blocks: [
+      {
+        kind: "table",
+        head: ["place", "address", "credentials"],
+        rows: [
+          ["A local SQLite file", "`./shop.db`", "None."],
+          ["A service that speaks HTTP-SQL", "`https://...`", "smugglr sends none of its own."],
+          ["Cloudflare D1", "`d1://shop`", "`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, read from the environment smugglr runs in."],
+          ["A web app", "Through the `smugglr` package and the endpoint the app names.", "The headers the app's sign-in needs."],
+        ],
+      },
+    ],
+  },
+  {
+    num: "04",
+    title: "WHEN A ROW CHANGED IN BOTH PLACES",
+    note: "you choose the winner",
+    blocks: [
+      {
+        kind: "table",
+        head: ["--sync-mode", "what happens"],
+        rows: [
+          ["`stop`", "The default. The table stops and names the rows."],
+          ["`source`", "The first place's copy is kept, and each overwritten row is named."],
+          ["`target`", "The second place's copy is kept, and each overwritten row is named."],
+          ["`last`", "The copy whose steering column is further on is kept. The steering column is a column you already have, such as `updated_at`."],
+        ],
+      },
+      { kind: "p", text: "These are s50’s rules.", engine: true },
+    ],
+  },
+  {
+    num: "05",
+    title: "THE RECORD",
+    note: "dry run, then the run",
+    blocks: [
+      { kind: "p", text: "A dry run names what would move; the run moves exactly that and says so, as text or as JSON." },
+      { kind: "out", name: "moved_dry" },
+      { kind: "out", name: "moved_json" },
+    ],
+  },
+  {
+    num: "06",
+    title: "EXIT CODES",
+    note: "what the number tells you",
+    blocks: [
+      {
+        kind: "table",
+        head: ["code", "meaning"],
+        rows: [
+          ["`0`", "Done, or a dry run. Every row written was read back as written."],
+          ["`2`", "Refused before anything was read or written: a bad flag, place or config, or a missing D1 variable."],
+          ["`3`", "Stopped before writing anything."],
+          ["`4`", "Wrote something and is not done. Run it again; a stopped table stops again until its rows are settled."],
+          ["`5`", "Too much for one sync. Nothing was sent."],
+        ],
+      },
+    ],
+  },
+  {
+    num: "07",
+    title: "LIMITS",
+    note: "true of smugglr 0.6.7",
+    blocks: [
+      { kind: "p", text: "A first sync cannot see deletes, because there is no last agreement to compare with. A table without a primary key stops the sync." },
+      { kind: "p", text: "D1 refuses a query whose result is over 50 MB, and smugglr reads each D1 table in one query, so a table over 50 MB stops the sync. Put it in the config's ignore list and move it another way." },
+    ],
+  },
+];
+---
+
+<Base title="smugglr" description={LEDE}>
+  <!-- One article around the page: llms-full.txt takes the first article, so the machine-readable summary band reaches it. -->
+  <Container as="article" size="full" padding="0">
+  <SyncStage />
+
+  <InstallSection />
+
+  <SpacedSection label="Machine-readable summary" space="24" dark>
+    <Container size="4xl" padding="0" gap="24">
+      <BandHead title="MACHINE-READABLE SUMMARY" note="GET /llms.txt" />
+
+      {
+        SECTIONS.map((sec) => (
+          <BandSection num={sec.num} title={sec.title} note={sec.note}>
+            {sec.blocks.map((block) => {
+              if (block.kind === "p") {
+                return (
+                  <P>
+                    {spans(block.text).map((part, i) => (i % 2 ? <Code>{part}</Code> : part))}
+                    {block.code && <Code>{block.code}</Code>}
+                    {block.engine && (
+                      <>
+                        {" "}
+                        <a href="/docs/pick-your-engine/">Pick your engine.</a>
+                      </>
+                    )}
+                  </P>
+                );
+              }
+              if (block.kind === "ways") {
+                return <WaysSection />;
+              }
+              if (block.kind === "out") {
+                return <WrapCode out={block.name}>{OUT[block.name]}</WrapCode>;
+              }
+              return (
+                <Table>
+                  <thead class={tableHeaderClasses}>
+                    <tr class={tableRowClasses}>
+                      {block.head.map((cell) => (
+                        <th class={tableHeadClasses}>{cell}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody class={tableBodyClasses}>
+                    {block.rows.map((row) => (
+                      <tr class={tableRowClasses}>
+                        {row.map((cell) => (
+                          <td class={tableCellClasses}>{spans(cell).map((part, j) => (j % 2 ? <Code>{part}</Code> : part))}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              );
+            })}
+          </BandSection>
+        ))
+      }
+    </Container>
+  </SpacedSection>
+  </Container>
+</Base>
