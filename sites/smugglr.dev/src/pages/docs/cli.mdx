@@ -449,7 +449,7 @@ Known issues in 0.7.0:
   rows={[
     [
       "An older whole blob is taken after a newer change from another device.",
-      "That change is undone, and the run says done. Take one whole blob, before the blobs of changes or in the same retrieve. A second whole blob can undo the first, in one retrieve of a folder too. A device’s first stash is a whole blob, with or without --whole."
+      "That change is undone, and the run says done. Take one whole blob, before the blobs of changes or in the same retrieve. A second whole blob can undo the first, in one retrieve of a folder too. A device’s first stash is a whole blob, even without --whole, unless it has taken one before."
     ],
     [
       "A mesh node takes a stash while others write.",
@@ -458,6 +458,10 @@ Known issues in 0.7.0:
     [
       "A mesh change passes its sunset, 12 hours when unset, before a machine has acknowledged it.",
       "It is let go, and the node that made it does not say so. Nor does a row reach a machine that its writer had not yet met when the others took it: bring that machine up to date with stash and retrieve."
+    ],
+    [
+      "A device already held the same rows before its first retrieve.",
+      "A row it deletes before its next stash may not be sent."
     ],
     [
       "With --sync-mode last, a row was edited more than once on another device, with yours between its edits.",
