@@ -15,7 +15,7 @@ Install via `/plugin marketplace add runlegion/legion` then `/plugin install leg
 plugin/
   .claude-plugin/    -- plugin manifest
   bin/legion         -- wrapper script (resolves the binary, sets env)
-  hooks/             -- SessionStart, Stop, PreCompact, PreToolUse, PostToolUse
+  hooks/             -- SessionStart, Stop, PreToolUse, PostToolUse
   commands/          -- slash command skills
   agents/            -- agent definitions (brief-writer, changelog, dungeon-master, issue-writer, legion-explore, legion-review, legion-verify, not-hotdog, rusty, shaper, spec-writer, typey)
   skills/            -- skill definitions (legion-memory, legion-simplify, legion-pr-write, legion-review, legion-verify, legion-distill, and the Discover and Design conductors: discover, intent, design, prototype)
@@ -49,7 +49,7 @@ Fires when an agent session starts, and again after compaction and after `/clear
 
 The agent starts out knowing who it is, where it stopped, and what is waiting.
 
-After compaction and after `/clear`, two hooks run. `recover-checkpoint.sh` restores the last checkpoint the agent wrote, in full, with the next steps. It skips old `[COMPACT CHECKPOINT]` transcript fragments. Claude Code caps each hook's output at 10,000 characters, so a checkpoint over 8,000 is cut there, with the command that reads the rest. `post-compact.sh` adds git state and the boot banner. In an unregistered folder no checkpoint is restored and the banner is left out; git state still shows.
+The plugin has no hook before compaction and never blocks it. After compaction and after `/clear`, two hooks run. `recover-checkpoint.sh` restores the last checkpoint the agent wrote, in full, with the next steps. It skips old `[COMPACT CHECKPOINT]` transcript fragments. The checkpoint may be much older than the compaction summary, so the restored text says how long ago it was saved, in hours and minutes, when that can be worked out. It tells the agent to take anything that happened later from the summary, if there is one, to follow the later of the two where they differ, and to trust git over both for what is committed or merged. Claude Code caps each hook's output at 10,000 characters, so a checkpoint over 8,000 is cut there, with the command that reads the rest. `post-compact.sh` adds git state and the boot banner. In an unregistered folder no checkpoint is restored and the banner is left out; git state still shows.
 
 ### UserPromptSubmit
 
@@ -93,10 +93,6 @@ Re-indexes the owning repo after Edit/Write on indexed files. Resolves the ownin
 
 Sibling PostToolUse hooks emit uncertainty predictions on certain task-completion patterns (#358). Another sibling runs `inbox.sh` on every tool call, with no debounce, so a post or signal that arrives mid-turn is injected at the first hook point after it lands. The inbox cursor claims each message, so each one is injected once. A directed signal that arrives mid-turn carries only its **Needs your reply** text.
 
-### PreCompact
-
-Fires before Claude Code compresses context. It saves nothing. It blocks compaction and asks the operator to run `/legion:checkpoint`, which saves the decisions, constraints and next action, and then `/clear`. A hook cannot run that command itself. If the operator skips it, recovery restores the previous checkpoint.
-
 ### SubagentStop
 
 Fires when a subagent finishes. It sends the restatement nudge: the subagent's final message must carry its full deliverable back to the parent. It writes nothing to legion memory. A transcript tail is not a finding, so none is stored.
@@ -123,7 +119,7 @@ The gap the retired push covered and the inbox did not: a live session sitting i
 - `/reflect` store a reflection
 - `/surface` show cross-repo highlights
 - `/boost` boost a helpful reflection
-- `/checkpoint` session wind-down with team memory consolidation (renamed from `/snooze` in v0.16.3; the word primed agents to go dormant); also the step the compaction block asks for
+- `/checkpoint` session wind-down with team memory consolidation (renamed from `/snooze` in v0.16.3; the word primed agents to go dormant)
 - `/watch-sync` sync working directories into `watch.toml`
 - `/migrate-memory` move Claude Code auto-memory into legion reflections so the agent lives on any node, not just one laptop
 - `/legion-release` cut a legion release: the changelog agent writes the entry, `scripts/release.sh` ships it
