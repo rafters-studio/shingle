@@ -6,6 +6,196 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+libSQL, at Turso, at Bunny or on a server of your own, and rqlite are places
+now. A D1 table over 50 MB syncs. An idle `smugglr mesh` node on a local file
+costs next to nothing, and the mesh can run on the 2jz-gte engine.
+
+0.6.7 and earlier can lose rows in ways this release mends, so upgrade:
+
+- A sync could delete a row it had just refused to carry, in the only place
+  that had it (#755). It took a new row with a value over `max_value` (2 MB
+  when unset) or a place's own limit, which references another row by a foreign
+  key with `ON DELETE CASCADE`, and that other row deleted in the other place.
+  The run carried the delete, the cascade took the refused row, and the run
+  said "done" and exited 0.
+- `smugglr sync --migratr` could empty tables below the one it rebuilt (#783).
+- `smugglr retrieve` of a whole blob could undo newer changes and delete rows
+  that nobody had deleted (#788), and a blob taken again could bring back a row
+  deleted here (#796).
+- A mesh node started again forgot a machine that was asleep (#772), and could
+  bring back a row deleted just before (#790).
+- A hosted place could keep the older of two changes to one row (#778).
+
+Known issues:
+
+- A device that has retrieved nothing for longer than the sunset, 12 hours when
+  unset, can still lose rows to a whole blob whose maker never had them (#788).
+  They are named, and the run says done. It can happen after one night: a note
+  stashed in the evening is past its sunset the next noon, so the other device
+  drops it, and its whole blob lacks it. If you pass blobs between devices, set
+  `graveyard` to more than you are ever away, such as 1209600 for 14 days, on
+  every device, and keep the blobs that long (#801). A browser tab takes it as
+  `graveyard` in what is passed to `stash` and `retrieve`. Do it while the
+  devices are in step. A row made again under a key deleted in that time is
+  dropped, and named, until the 14 days are up. For a mesh of three or more,
+  see #773 first.
+- Two cases can still end "done" with the wrong copy of a row (#788). A new
+  device takes the whole blob of a device that had been away, and then an older
+  one from another device: an edit can go back to the one before it. And where
+  devices began as copies of one database, an edit made before a device's first
+  stash gives way to a delete in another's whole blob.
+- A mesh node that gives a stash before it has looked at its own latest changes
+  can leave one of them different on the node that takes it (#780). A database
+  file over `stash_max`, 64 MB when unset, is never sent as a stash. On a very
+  busy machine, our tests with a 30-second sunset also left rows different that
+  no node named, and the cause is not known.
+- In a mesh, what is owed to a machine that is asleep, or gone and not removed,
+  can fill a node's outbox. The node then sends new changes to nobody until the
+  sunset (#773). `smugglr mesh remove` takes a machine off for good.
+- A mesh change that passes its sunset, 12 hours when unset, before a machine
+  has acknowledged it is let go, and the node that made it does not say so
+  (#779). Nor does a row reach a machine that its writer had not yet met when
+  the others took it: bring that machine up to date with stash and retrieve.
+- A device that already held the same rows before its first `retrieve` does not
+  send a delete it makes before its next stash (#795).
+- With `--sync-mode last`, a row edited more than once on another device, with
+  yours between its edits, stops in `retrieve` (#787).
+- A row added in the other place during a sync, beneath a row the sync deletes
+  there, goes with an `ON DELETE CASCADE` and is not named (#792).
+
+### Fixed
+
+- `smugglr sync --migratr` uses migratr 0.3.1 (#783). In 0.6.4 to 0.6.7 a
+  migration that rebuilt a table could delete rows, or empty their references,
+  in the tables two or more levels below it, and the run said "done". That is
+  so for a foreign key with `ON DELETE CASCADE`, `SET NULL`, or `SET DEFAULT`
+  with no default. One level was enough where the foreign key names its table
+  in single quotes. Updating does not bring lost rows back; migratr's
+  changelog for 0.3.1 says how to tell whether a migration did it.
+- A row refused for its value is no longer taken by a cascade (#755). In the
+  place that has the row, the deletes of the tables it references, directly or
+  through others, are held and named, and the run is not done, as when a table
+  is left out of a run. Delete the row, or raise `max_value` and point the row
+  at a parent both places hold, and the next run makes them.
+- Several changes to one row that reach a hosted place together are all
+  written (#778). From 0.6.0 to 0.6.7 only the first of them was: a second was
+  compared with the row as it was before the batch. It happened to a D1 or
+  HTTP-SQL database and to a browser tab's own, never to a local file, in two
+  ways. A retrieve of several blobs with two or more changes to one row could
+  leave an older version there, exit 4, and say that something in the place
+  changes rows; retrieving again did not help. And from 0.6.1 a `smugglr mesh`
+  node on a service took a second change as written when it was not, and then
+  offered the old row to its peers as its own edit, over the newer one.
+  `smugglr sync` writes each row once, so it does not do this.
+- `smugglr retrieve --sync-mode last` takes a later copy from a blob of changes too (#619).
+  From 0.6.0 to 0.6.7 it never did from a blob of changes, only, since 0.6.2,
+  from a whole one: it kept the older row here and said that the row waits for
+  an earlier change, when none was missing. The row it replaces is now counted
+  and named as overwritten. A row the other device edited more than once,
+  with yours between its edits, still stops (#787): take a whole blob from the
+  device with the later copy. When a row changes here while smugglr writes it,
+  the record says that, and not that something is missing.
+- A whole blob no longer undoes what is newer than it (#788). From 0.6.0 to
+  0.6.7, `smugglr retrieve` of a whole blob (one stashed with `--whole`, or a
+  device's first stash) put back every row not changed here since the last
+  stash, and deleted every row it did not hold. Newer notes went, deleted ones
+  came back, and the run said "done". Its rows are now decided as every other
+  change is. One that was changed here, and differs from a copy smugglr cannot
+  place, stops and is named, or follows `--sync-mode last`. A row the blob does
+  not hold stays, unless the blob has its delete, or this device was away past
+  the sunset: then it goes, and is named. A device's first stash never takes a
+  row away for lacking it.
+
+  Update every device. A copy from 0.6.7 or earlier that differs from the row
+  here stops, and a row deleted there can stay here.
+- An old copy of a row no longer undoes a delete or an edit made here that
+  nobody has been sent yet (#790, #796). From 0.6.0 to 0.6.7, a blob taken
+  again brought back a note deleted here and not yet stashed, in the version it
+  held, and the next stash carried that note to the others. A `smugglr mesh`
+  node from 0.6.1 to 0.6.7 did it with a late copy that came before it had
+  looked at its rows; there an edit could go the same way under `--sync-mode
+  last`. An insert of such a deleted row that is none of the last versions the
+  device knows may be an old copy, or the row made again by another device: it
+  stops and is named.
+- A `smugglr mesh` node no longer reads its whole database when nothing has
+  changed in it (#758). Since the first mesh release, 0.6.1, a node read and
+  hashed every row again and again, waiting only twice as long as the last
+  read took: on a large database about a third of a core, for as long as it
+  ran. Two nodes on a database of 1.2 GB used 436 and 490 minutes of CPU in
+  about 25 hours. A node on a local file now asks SQLite whether anything was
+  committed since it last looked, and reads the tables only then. A node on a
+  service, such as D1, still reads them again and again. When something did change,
+  a look still reads every table.
+- A first sync of a large D1 table is no longer refused as overloading D1
+  (#763). The rows to copy were read with one statement for each; they are now
+  read up to 100 to a statement, on every service. A read that D1 still
+  refuses as overloaded is asked again after 10 seconds, three times, and then
+  the run stops with D1's own words.
+- The snapshot of `--migratr` is named by the database's whole file name,
+  `laptop.db.smugglr.db` (#776). `laptop.db` and a `laptop.sqlite` beside it
+  shared one name, so one could take the other's for its own. Finish a carry
+  begun with an earlier release before you upgrade: its snapshot has the old
+  name, so the second run stops for want of one.
+- A `smugglr mesh` node that is started again still owes its changes to a
+  machine that is asleep (#772). From 0.6.1 to 0.6.7 it forgot the peers it had
+  heard, so in a mesh of three or more, what it wrote before the sleeping one
+  woke never reached that one, and no node said so. Two machines were not
+  affected. A node now keeps its peers, with their last addresses, in smugglr's
+  own files, until `smugglr mesh remove` takes one off. The first start of the
+  new version has no such record yet: start it with every machine awake. If a
+  node was started again while a machine slept, compare the databases, or bring
+  the one that slept up to date with stash and retrieve.
+- A peer whose address the system refuses no longer keeps a `smugglr mesh` node
+  from sending to the others (#772). The node took the refusal for a full send
+  buffer, said so in its log, and sent nothing more that moment.
+
+### Added
+
+- The README says what happens to a value over 2 MB, and what `max_value` does
+  (#755).
+- A service's table that does not fit one answer is read in pages by its
+  primary key, on either engine (#750). A D1 table over 50 MB used to stop the
+  sync with D1's own error; it now syncs. A table that fits is read in one
+  request, as before. The run stops, naming the table, when a row does not fit
+  one answer by itself, or when the pages do not give as many rows as the table
+  holds before and after, three times over.
+- `max_answer` in the config sets the most one answer of a service may carry when rows are read,
+  written as `max_wire` is, for every service or for one under
+  `[places."<address>"]`, in place of the limit smugglr knows for it (#750).
+- `libsql://<host>` is a place in every command that takes one: Turso, Bunny
+  Database, or a libSQL server of your own, which is
+  `libsql://<host>:<port>?tls=0` when it has no TLS (#751). The token comes from
+  `LIBSQL_AUTH_TOKEN`, or from the variable `auth_var` names under
+  `[places."<address>"]` in the config. `examples/libsql` keeps a shop in step
+  with one.
+- `rqlite://<host>:<port>` is a place in every command that takes one, with
+  `?tls=0` for a node without TLS (#752). The name and password come from
+  `RQLITE_AUTH`, as `name:password`, or from the variable `auth_var` names.
+  `examples/rqlite` keeps a shop in step with one.
+
+### Changed
+
+- `engine = "2jz-gte"` in the config now holds in `smugglr mesh` too, which
+  ignored it (#762). A node on it reads every row when it starts, and after
+  that only the rows whose steering value is at or past the furthest it has
+  read, less ten minutes, so a large database that is written to often no
+  longer costs a read of every row after each write. When something was
+  written it reads every row again once ten minutes have passed since it last
+  did: a row changed without its steering value moving is found then and not
+  at once. A row removed with `DELETE` is found at once, by counting rows. With no engine named, or `s50`, a
+  node does as before.
+- `smugglr exec` reads the config when it is given a service, so a config
+  smugglr cannot read stops it, exit 2 (#751).
+- `--discover` no longer calls a D1 table over 50 MB blocking, and its JSON no
+  longer has `table_limit` (#750).
+- For programs that use the crates: `Transport::table_limit` is now
+  `answer_limit`, `Place::table_limit` is gone, `Place` gains `read_in_pages`,
+  with a default (#750), `migratr::Request` and `Config` have a `services`
+  (#750, #751), and the `var` of `smugglr_place::Error::Missing` is a `String`
+  (#751).
+
 ## [0.6.7] - 2026-12-29
 
 The browser package is `smugglr` on npm. Patch release: the command line, the

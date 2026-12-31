@@ -22,7 +22,7 @@ import MANUAL from "@/src/smugglr/manual-output.json";
 const LEDE =
   "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 
-// Captured from the smugglr 0.6.7 release binary by scripts/capture-manual.sh; never typed.
+// Captured from the smugglr 0.7.0 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
   moved_dry: MANUAL.moved_dry,
   moved_json: MANUAL.moved_json,
@@ -130,7 +130,7 @@ const SECTIONS: Sec[] = [
   {
     num: "07",
     title: "LIMITS",
-    note: "true of smugglr 0.6.7",
+    note: "true of smugglr 0.7.0",
     blocks: [
       { kind: "p", text: "A first sync cannot see deletes, because there is no last agreement to compare with. A table without a primary key stops the sync." },
       { kind: "p", text: "A service gives only so much in one answer. A table that does not fit is read in pages by its primary key; a row that does not fit by itself stops the sync, and the table is named." },

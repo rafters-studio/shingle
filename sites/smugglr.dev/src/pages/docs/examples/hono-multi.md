@@ -2,8 +2,8 @@
 layout: "../../../layouts/Manual.astro"
 title: "hono-multi"
 description: "A person's own devices kept in step by smugglr stash and smugglr retrieve, through a bucket the app owns. The hub never holds this data. smugglr makes and applies blobs; the bucket, the device list, crossing off, keys and new devices are app code, and this Worker (src/index.ts, Hono on Cloudflare Workers with an R2 bucket) is one way to write them."
-source: "https://github.com/rafters-studio/smugglr/blob/v0.6.7/examples/hono-multi/README.md"
-tag: "v0.6.7"
+source: "https://github.com/rafters-studio/smugglr/blob/v0.7.0/examples/hono-multi/README.md"
+tag: "v0.7.0"
 lead: false
 ---
 
@@ -21,7 +21,7 @@ crossed it off.
 
 ## Run it
 
-The devices run the `smugglr` binary; [the repository's README](https://github.com/rafters-studio/smugglr/blob/v0.6.7/README.md#install)
+The devices run the `smugglr` binary; [the repository's README](https://github.com/rafters-studio/smugglr/blob/v0.7.0/README.md#install)
 says how to install it. The Worker uses no smugglr package. This example is
 tested against the binary built from this repository, which needs Rust's
 `cargo`, and `bash`, `curl`, `openssl` and `sqlite3`:
