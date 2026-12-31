@@ -449,7 +449,11 @@ Known issues in 0.7.0:
   rows={[
     [
       "A device has retrieved nothing for longer than the sunset, 12 hours when unset, and takes a whole blob.",
-      "It can still lose rows of its own that the blob’s maker never had. They are named, and the run says done. It can happen after one night: a note stashed in the evening is past its sunset the next noon, so the other device drops it, and its whole blob lacks it. If you pass blobs between devices, set graveyard to more than you are ever away, such as 1209600 for 14 days, on every device, and keep the blobs that long. For a mesh of three or more, see the full outbox below first."
+      "It can still lose rows to a whole blob whose maker never had them. They are named, and the run says done. It can happen after one night: a note stashed in the evening is past its sunset the next noon, so the other device drops it, and its whole blob lacks it. If you pass blobs between devices, set graveyard to more than you are ever away, such as 1209600 for 14 days, on every device, and keep the blobs that long. A browser tab takes it as graveyard in what is passed to stash and retrieve. Do it while the devices are in step. A row made again under a key deleted in that time is dropped, and named, until the 14 days are up. For a mesh of three or more, see the full outbox below first."
+    ],
+    [
+      "Two cases with whole blobs: a new device, and devices that began as copies of one database.",
+      "Both can end done with the wrong copy of a row. A new device takes the whole blob of a device that had been away, and then an older one from another device: an edit can go back to the one before it. And where devices began as copies of one database, an edit made before a device’s first stash gives way to a delete in another’s whole blob."
     ],
     [
       "A mesh node gives a stash before it has looked at its own latest changes.",
@@ -465,7 +469,7 @@ Known issues in 0.7.0:
     ],
     [
       "A device already held the same rows before its first retrieve.",
-      "A row it deletes before its next stash may not be sent."
+      "It does not send a delete it makes before its next stash."
     ],
     [
       "With --sync-mode last, a row was edited more than once on another device, with yours between its edits.",
