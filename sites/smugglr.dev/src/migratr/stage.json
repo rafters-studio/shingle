@@ -7,7 +7,7 @@
       "thin": "it.",
       "cmd": "migratr --db app.db plan",
       "cap": "plan prints every statement up would run, marks the destructive step and names the snapshot it would take. It changes nothing.",
-      "stmt": "20261112063554_remove_handle_from_users DESTRUCTIVE, snapshot 20261112063554_20261112063554_up.db"
+      "stmt": "20261230190209_remove_handle_from_users DESTRUCTIVE, snapshot 20261230190209_20261230190209_up.db"
     },
     {
       "t": 3500,
@@ -15,7 +15,7 @@
       "thin": "it.",
       "cmd": "migratr --db app.db up",
       "cap": "Dropping a column is destructive, so before the step runs migratr copies app.db into .migratr/snapshots/.",
-      "stmt": "latest snapshot: ./.migratr/snapshots/20261112063554_20261112063554_up.db"
+      "stmt": "latest snapshot: ./.migratr/snapshots/20261230190209_20261230190209_up.db"
     },
     {
       "t": 7000,
@@ -78,7 +78,7 @@
       "verb": "RECORD",
       "thin": "it.",
       "cap": "The ledger row goes in with the migration, in one atomic run. Its checksum is the SHA-256 of the canonical JSON of the version, the name and the up operations. It also records up_hash and down_hash, the SHA-256 of the statements that run it up and of the statements that revert it.",
-      "stmt": "INSERT INTO _migratr_migrations (version, name, checksum, applied_at, up_hash, down_hash) VALUES (20261112063554, 'remove_handle_from_users', '946d46564ece3b8264257cf1c23bf220bac7713e20fa447ef581da10c992fe71', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '0b78a25ac9e49a78e71380b77156e20e79b13cc72041811e5dafb2a8ab17fce4', 'd2c2dacf4a8735946697342815e62c2d6a91ec5018d8f8587b800de887800bdd')"
+      "stmt": "INSERT INTO _migratr_migrations (version, name, checksum, applied_at, up_hash, down_hash) VALUES (20261230190209, 'remove_handle_from_users', '09ed3c7862100f2a890a7b74958e033e858688483eb6b14ee651aa20fe7b4179', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '0b78a25ac9e49a78e71380b77156e20e79b13cc72041811e5dafb2a8ab17fce4', 'd2c2dacf4a8735946697342815e62c2d6a91ec5018d8f8587b800de887800bdd')"
     },
     {
       "t": 23200,
@@ -87,7 +87,7 @@
         "Same rows."
       ],
       "cap": "Three users and three posts went in; three users and three posts came out. The handles are gone from app.db, and still in the snapshot.",
-      "stmt": "applied 1 migration(s): 20261112063554"
+      "stmt": "applied 1 migration(s): 20261230190209"
     },
     {
       "t": 27200,
@@ -95,7 +95,7 @@
       "thin": "it.",
       "cmd": "migratr --db app.db restore --yes",
       "cap": "restore replaces the database with the snapshot. Without --yes it changes nothing.",
-      "stmt": "restored; discards everything written since the snapshot of 20261112063554 (ledger version 20261112063553); ledger versions removed: 20261112063554"
+      "stmt": "restored; discards everything written since the snapshot of 20261230190209 (ledger version 20261230190207); ledger versions removed: 20261230190209"
     },
     {
       "t": 31000,
@@ -105,7 +105,7 @@
       ],
       "cmd": "migratr --db app.db status",
       "cap": "The handles are back, and status lists the migration as pending again.",
-      "stmt": "20261112063554_remove_handle_from_users pending"
+      "stmt": "20261230190209_remove_handle_from_users pending"
     }
   ],
   "users": [
@@ -144,24 +144,24 @@
   ],
   "ledger": [
     [
-      "20261112063551",
+      "20261230190203",
       "create_users",
-      "ce8a05122f27…"
+      "078300b6dd73…"
     ],
     [
-      "20261112063552",
+      "20261230190204",
       "create_posts",
-      "20f47bf02d33…"
+      "f24f3314d183…"
     ],
     [
-      "20261112063553",
+      "20261230190207",
       "link_posts_to_users",
-      "185bdae9eb92…"
+      "a7c358c10c22…"
     ],
     [
-      "20261112063554",
+      "20261230190209",
       "remove_handle_from_users",
-      "946d46564ece…"
+      "09ed3c786210…"
     ]
   ],
   "userTimes": [

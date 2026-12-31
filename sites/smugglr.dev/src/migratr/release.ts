@@ -1,6 +1,6 @@
 import type { InstallRelease } from "@/components/install.types";
 
-const version = "0.3.0";
+const version = "0.3.1";
 
 /** migratr's current release, as its GitHub release page lists it. */
 export const migratrRelease: InstallRelease = {
