@@ -64,8 +64,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.7 from the changelog copy", () => {
-    expect(version).toBe("0.6.7");
+  it("reads 0.7.0 from the changelog copy", () => {
+    expect(version).toBe("0.7.0");
   });
 
   for (const route of routes) {
@@ -115,8 +115,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.7] - 2026-12-29");
-    expect(copy).toContain("## [0.6.7] - 2026-12-29");
+    expect(headings).toContain("[0.7.0] - 2026-12-31");
+    expect(copy).toContain("## [0.7.0] - 2026-12-31");
   });
 
   it("is listed in llms.txt", () => {
@@ -128,7 +128,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.7 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.7.0 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -258,7 +258,7 @@ describe("the Windows installer redirect", () => {
   });
 });
 
-describe("text 0.6.7 made untrue", () => {
+describe("text 0.7.0 made untrue", () => {
   for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli", "docs/pick-your-engine"]) {
     it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
       const body = readFileSync(join(dist, page, "index.html"), "utf8");
@@ -267,9 +267,9 @@ describe("text 0.6.7 made untrue", () => {
     });
   }
 
-  it("get-started names tag v0.6.7 and gives the Windows line", () => {
+  it("get-started names tag v0.7.0 and gives the Windows line", () => {
     const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
-    expect(body).toContain("tag v0.6.7");
+    expect(body).toContain("tag v0.7.0");
     expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
   });
 });
@@ -287,7 +287,7 @@ describe("engine names", () => {
   });
 });
 
-describe("the browser package's name (smugglr 0.6.7)", () => {
+describe("the browser package's name (smugglr 0.7.0)", () => {
   // The changelog copies are the record of releases and keep the old words.
   const files = readdirSync(dist, { recursive: true, encoding: "utf8" })
     .filter((f) => /\.(html|txt)$/.test(f) && !f.includes("changelog"));
@@ -333,7 +333,7 @@ describe("what a web page needs before the example runs", () => {
 });
 
 describe("the config settings tables", () => {
-  it("have, between them, a row for every setting smugglr 0.6.7's config reads but [migratr]'s", () => {
+  it("have, between them, a row for every setting smugglr 0.7.0's config reads but [migratr]'s", () => {
     const keys = new Set<string>();
     const tables = article("docs/cli").filter((e) => e.name === "table");
     // The general table and the mesh section's own.
@@ -350,8 +350,8 @@ describe("the config settings tables", () => {
         if (n.type === ELEMENT_NODE && n.name === "code") keys.add(text(n));
       });
     }
-    // crates/smugglr/src/config.rs at v0.6.7, and last_sync, which 2jz-gte writes.
-    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "[migratr] dir", "[migratr] safe"];
+    // crates/smugglr/src/config.rs at v0.7.0, and last_sync, which 2jz-gte writes.
+    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "max_answer", "auth_var", "[migratr] dir", "[migratr] safe"];
     // Left out on purpose: the site does not show the migratr carry in smugglr sync.
     const leftOut = ["[migratr] dir", "[migratr] safe"];
     expect([...keys].sort()).toEqual(read.filter((key) => !leftOut.includes(key)).sort());
@@ -360,6 +360,26 @@ describe("the config settings tables", () => {
   it("links the mesh section from under the general table", () => {
     const link = article("docs/cli").find((e) => e.name === "a" && e.attributes["href"] === "#mesh" && text(e) === "Mesh");
     expect(link).toBeDefined();
+  });
+});
+
+describe("hosted places (smugglr 0.7.0)", () => {
+  const read = (route: string): string => readFileSync(join(dist, route, "index.html"), "utf8");
+
+  it("leads with libSQL on the home page's ways and places, before D1, rqlite and HTTP-SQL", () => {
+    const body = read("");
+    const places = body.slice(body.indexOf("03</span> PLACES"), body.indexOf("04</span>"));
+    const at = ["libsql://", "d1://", "rqlite://", "https://..."].map((address) => places.indexOf(address));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(body).toContain("libsql://shop-ada.turso.io");
+  });
+
+  it("no page says a large table stops a sync, or that Bunny was tested", () => {
+    for (const route of ["", "docs/cli", "docs/get-started", "docs/how-smugglr-decides"]) {
+      expect(read(route), route).not.toMatch(/over 50 MB stops/);
+      expect(read(route), route).not.toMatch(/tested (with|against|on) Bunny/i);
+    }
   });
 });
 

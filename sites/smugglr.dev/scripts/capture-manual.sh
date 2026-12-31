@@ -187,6 +187,47 @@ begin date_badformat; run "smugglr sync laptop/shop.db server/shop.db 2>&1 | sed
 printf 'engine = "fast"\n' > "$XDG_CONFIG_HOME/smugglr/config.toml"
 begin engine_unknown; run "smugglr sync laptop/shop.db server/shop.db 2>&1 | sed \"s#\$PWD#.#g\""
 
+# ---- hosted places: libSQL (a local sqld) and rqlite (a local rqlited), on
+# the ports the pages show. Needs sqld, rqlited and rqlite on PATH; no token or
+# password of the caller's reaches a run.
+unset LIBSQL_AUTH_TOKEN RQLITE_AUTH CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+mkmusic() { sqlite3 "$1" "create table artist (id text primary key, name text not null); create table album (id text primary key, artist_id text not null references artist(id) on delete cascade, title text not null, price real not null);"; }
+MUSIC="insert into artist values ('bjork','Björk'),('nina','Nina Simone'),('sade','Sade'); insert into album values ('homogenic','bjork','Homogenic',19.99),('pastel','nina','Pastel Blues',24.95),('diamond','sade','Diamond Life',12.0);"
+listening() { for _ in $(seq 1 100); do python3 -c "import socket;socket.create_connection(('127.0.0.1',$1),0.2)" 2>/dev/null && return 0; sleep 0.2; done; echo "nothing listens on $1" >&2; exit 1; }
+for port in 8080 4001 4002; do
+  if python3 -c "import socket;socket.create_connection(('127.0.0.1',$port),0.2)" 2>/dev/null; then echo "port $port is taken" >&2; exit 1; fi
+done
+SERVERS=""; trap 'kill $SERVERS 2>/dev/null' EXIT
+
+scene libsql
+mkmusic shop.db; sqlite3 shop.db "$MUSIC"
+sqld --db-path "$SCENE/sqld" --http-listen-addr 127.0.0.1:8080 > sqld.log 2>&1 & SERVERS="$SERVERS $!"
+listening 8080
+begin libsql_no_tables; run "smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'"; status
+# The tables, which smugglr never makes: the schema of the shop, sent to the server.
+python3 - <<'PY'
+import json, sqlite3, urllib.request
+db = sqlite3.connect("shop.db")
+statements = [sql for (sql,) in db.execute("select sql from sqlite_master where type='table' order by rowid")]
+body = {"requests": [{"type": "execute", "stmt": {"sql": sql}} for sql in statements] + [{"type": "close"}]}
+urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8080/v2/pipeline", json.dumps(body).encode(), {"content-type": "application/json"}))
+PY
+begin libsql_dry;     run "smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0' --dryrun"
+begin libsql_run;     run "smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'"; status
+begin libsql_in_step; run "smugglr sync shop.db 'libsql://127.0.0.1:8080?tls=0'"
+begin libsql_missing; run 'smugglr sync shop.db libsql://shop-ada.turso.io 2>&1 | head -1'
+
+scene rqlite
+mkmusic shop.db; sqlite3 shop.db "$MUSIC"
+rqlited -node-id 1 -http-addr 127.0.0.1:4001 -raft-addr 127.0.0.1:4002 "$SCENE/data" > rqlited.log 2>&1 & SERVERS="$SERVERS $!"
+listening 4001
+# The node answers before it has a leader; /readyz says when it has.
+for _ in $(seq 1 150); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:4001/readyz',timeout=1)" 2>/dev/null && break; sleep 0.2; done
+sqlite3 shop.db "select sql || ';' from sqlite_master where type='table' order by rowid" | rqlite -H 127.0.0.1 -p 4001 >/dev/null
+begin rqlite_run;     run "smugglr sync shop.db 'rqlite://127.0.0.1:4001?tls=0'"; status
+begin rqlite_in_step; run "smugglr sync shop.db 'rqlite://127.0.0.1:4001?tls=0'"
+kill $SERVERS 2>/dev/null
+
 # ---- discover, exec and the version
 scene discover; mkdir laptop server
 for d in laptop server; do mkshop $d/shop.db; done

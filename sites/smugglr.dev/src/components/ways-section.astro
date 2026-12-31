@@ -43,13 +43,13 @@ const ways: Way[] = [
   },
   {
     name: "Local to host",
-    text: "A SQLite file on a machine kept in step with a hosted database: Cloudflare D1, or any service that speaks HTTP-SQL.",
-    command: "smugglr sync ./shop.db d1://shop",
+    text: "A SQLite file on a machine kept in step with a hosted database: libSQL at Turso, at Bunny Database or on a server of your own, Cloudflare D1, or rqlite.",
+    command: "smugglr sync ./shop.db \\\n  libsql://shop-ada.turso.io",
     shape: "pair",
-    places: ["Local file", "D1 or HTTP-SQL"],
+    places: ["Local file", "libSQL or D1"],
     between: "changed rows",
     label: "Local to host: the local file and the hosted database, changed rows crossing both ways",
-    docs: { href: "/docs/get-started/#hosted", text: "A hosted place" },
+    docs: { href: "/docs/get-started/#libsql", text: "A libSQL database" },
   },
   {
     name: "Web to host",

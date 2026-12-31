@@ -116,21 +116,35 @@ With `steering = "updated_at"` in the config, the preview and the run agree:
       "none"
     ],
     [
-      "http://…, https://…",
-      "A service that speaks HTTP-SQL.",
-      "none sent: smugglr adds no credentials of its own to the request"
+      "libsql://<host>",
+      "A libSQL database: Turso, Bunny Database or a server of your own. A server without TLS is libsql://<host>:<port>?tls=0.",
+      "LIBSQL_AUTH_TOKEN, or the variable auth_var names; a server without TLS is sent one only when it is set."
     ],
     [
       "d1://<database-name>",
       "A Cloudflare D1 database.",
       "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, read from the environment; a missing one is refused by name, with exit 2. The token needs D1 edit permission."
+    ],
+    [
+      "rqlite://<host>:<port>",
+      "An rqlite database, by one of its nodes, the same one every time. A node without TLS is rqlite://<host>:<port>?tls=0.",
+      "RQLITE_AUTH, as name:password, or the variable auth_var names, when the cluster asks for one."
+    ],
+    [
+      "http://…, https://…",
+      "A server you write yourself, speaking HTTP-SQL.",
+      "none sent: smugglr adds no credentials of its own to the request"
     ]
   ]}
 />
 
-smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in:
+smugglr keeps no secrets and has no environment of its own; it reads a hosted place’s variables from the environment it runs in:
+
+<WrapCode>{"LIBSQL_AUTH_TOKEN=<token> smugglr sync ./shop.db libsql://<host>"}</WrapCode>
 
 <WrapCode>{"CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop"}</WrapCode>
+
+[Get started](/docs/get-started/) walks through [libSQL](/docs/get-started/#libsql), [D1](/docs/get-started/#hosted) and [rqlite](/docs/get-started/#rqlite).
 
 Other database engines (postgres://, for example) are refused: smugglr keeps SQLite in step with SQLite. Every table needs a primary key; a table without one stops the run with exit 3. SQLite’s `sqlite_*` tables are always ignored, and so are D1’s `_cf_*` tables.
 
@@ -258,7 +272,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.7. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.7.0. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -294,6 +308,11 @@ A change a node drops is named in the record with its change hash and kept in a 
       "graveyard",
       "12 hours",
       "Seconds a change is carried; sets each change’s sunset."
+    ],
+    [
+      "engine",
+      "s50",
+      "Holds in the mesh too: a node on 2jz-gte reads only the rows that may be new, and every row again after ten minutes."
     ],
     [
       "mesh_wire",
@@ -333,7 +352,15 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "max_value",
-      "The largest value a sync or the mesh carries. 2 MB when unset; D1 takes 950,000 bytes at most. A row holding a larger one is named as refused, and every other row moves."
+      "The largest value a sync or the mesh carries. 2 MB when unset; libSQL takes 2.375 MB at most and D1 950,000 bytes. A row holding a larger one is named as refused, and every other row moves."
+    ],
+    [
+      "max_answer",
+      "The most one answer of a service may carry when rows are read, in bytes or a size such as \"20 MB\", for every service or for one under [places.\"<address>\"]. Unset: 50 MB from D1, 10 MB from libSQL, and rqlite or an HTTP-SQL service is asked for a whole table until it refuses one. A larger table is read in pages by its primary key."
+    ],
+    [
+      "auth_var",
+      "None when unset. Under [places.\"<address>\"], the variable that holds that libSQL service’s token, or that rqlite service’s name and password."
     ],
     [
       "graveyard",
@@ -360,7 +387,7 @@ The mesh’s own settings are in the [Mesh](#mesh) section.
 
 <WrapCode>{OUT.engine_unknown}</WrapCode>
 
-<WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\""}</WrapCode>
+<WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\"\n\n[places.\"d1://shop\"]\nmax_answer = \"5 MB\""}</WrapCode>
 
 </ManualSection>
 
@@ -375,7 +402,7 @@ The mesh’s own settings are in the [Mesh](#mesh) section.
     ],
     [
       "2",
-      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
+      "Usage error: a bad flag or place, a missing variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
     ],
     [
       "3",
@@ -410,8 +437,49 @@ A shape difference is carried under `shape`:
 
 </ManualSection>
 
-<ManualSection id="limits" note="what 0.6.7 does not do">
+<ManualSection id="limits" note="what 0.7.0 does not do">
 
 - Retiring the previous mesh key. A node accepts the key before the newest with no end date; nothing removes it but taking it out of the key file.
+
+Known issues in 0.7.0:
+
+<ManualTable
+  plain
+  head={["when","what happens"]}
+  rows={[
+    [
+      "A device has retrieved nothing for longer than the sunset, 12 hours when unset, and takes a whole blob.",
+      "It can still lose rows to a whole blob whose maker never had them. They are named, and the run says done. It can happen after one night: a note stashed in the evening is past its sunset the next noon, so the other device drops it, and its whole blob lacks it. If you pass blobs between devices, set graveyard to more than you are ever away, such as 1209600 for 14 days, on every device, and keep the blobs that long. A browser tab takes it as graveyard in what is passed to stash and retrieve. Do it while the devices are in step. A row made again under a key deleted in that time is dropped, and named, until the 14 days are up. For a mesh of three or more, see the full outbox below first."
+    ],
+    [
+      "Two cases with whole blobs: a new device, and devices that began as copies of one database.",
+      "Both can end done with the wrong copy of a row. A new device takes the whole blob of a device that had been away, and then an older one from another device: an edit can go back to the one before it. And where devices began as copies of one database, an edit made before a device’s first stash gives way to a delete in another’s whole blob."
+    ],
+    [
+      "A mesh node gives a stash before it has looked at its own latest changes.",
+      "One of them can be left different on the node that takes it. A database file over stash_max, 64 MB when unset, is never sent as a stash. On a very busy machine, tests with a 30-second sunset also left rows different that no node named, and the cause is not known."
+    ],
+    [
+      "What is owed to a mesh machine that is asleep, or gone and not removed, fills a node’s outbox.",
+      "The node then sends new changes to nobody until the sunset. smugglr mesh remove takes a machine off for good."
+    ],
+    [
+      "A mesh change passes its sunset, 12 hours when unset, before a machine has acknowledged it.",
+      "It is let go, and the node that made it does not say so. Nor does a row reach a machine that its writer had not yet met when the others took it: bring that machine up to date with stash and retrieve."
+    ],
+    [
+      "A device already held the same rows before its first retrieve.",
+      "It does not send a delete it makes before its next stash."
+    ],
+    [
+      "With --sync-mode last, a row was edited more than once on another device, with yours between its edits.",
+      "It stops in retrieve."
+    ],
+    [
+      "A row is added in the other place during a sync, beneath a row the sync deletes there.",
+      "It goes with an ON DELETE CASCADE and is not named."
+    ]
+  ]}
+/>
 
 </ManualSection>
