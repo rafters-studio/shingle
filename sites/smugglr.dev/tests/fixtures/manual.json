@@ -106,7 +106,7 @@
         "08 Config",
         "09 Exit codes",
         "10 The record",
-        "11 What 0.6.7 does not do"
+        "11 What 0.7.0 does not do"
       ],
       "blocks": [
         "watch_zero",

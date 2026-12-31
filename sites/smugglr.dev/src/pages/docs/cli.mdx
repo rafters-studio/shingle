@@ -272,7 +272,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.7. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.7.0. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -432,8 +432,37 @@ A shape difference is carried under `shape`:
 
 </ManualSection>
 
-<ManualSection id="limits" note="what 0.6.7 does not do">
+<ManualSection id="limits" note="what 0.7.0 does not do">
 
 - Retiring the previous mesh key. A node accepts the key before the newest with no end date; nothing removes it but taking it out of the key file.
+
+Known issues in 0.7.0:
+
+<ManualTable
+  plain
+  head={["when","what happens"]}
+  rows={[
+    [
+      "An older whole blob is retrieved after a newer change from another device.",
+      "That change is undone, and the run says done. Take the whole folder in one retrieve, or the whole blob first."
+    ],
+    [
+      "A mesh node takes a stash while others write.",
+      "It can meet the same. A database over stash_max, 64 MB when unset, is never sent as a stash."
+    ],
+    [
+      "A mesh change passes its sunset, 12 hours when unset, before a machine has acknowledged it.",
+      "It is let go, and the node that made it does not say so."
+    ],
+    [
+      "With --sync-mode last, a row was edited more than once on another device, with yours between its edits.",
+      "It stops in retrieve."
+    ],
+    [
+      "A row is added in the other place during a sync, beneath a row the sync deletes there.",
+      "It goes with an ON DELETE CASCADE and is not named."
+    ]
+  ]}
+/>
 
 </ManualSection>
