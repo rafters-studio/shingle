@@ -8,14 +8,20 @@ import ManualSection from "@/src/components/ManualSection.astro";
 import ManualTable from "@/src/components/ManualTable.astro";
 import WrapCode from "@/components/wrap-code.astro";
 import OUT from "@/src/smugglr/manual-output.json";
+// A web app's records, captured from a run of examples/hono-tab with a real browser database; never typed.
+import WEB from "@/src/smugglr/web-output.json";
 
 <ManualSection id="install" note="one binary">
 
-The GitHub release for tag v0.6.4 carries one archive per target: smugglr-\<target\>.tar.gz for x86\_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86\_64-apple-darwin and aarch64-apple-darwin, and smugglr-x86\_64-pc-windows-msvc.zip for Windows. Download the one for your machine from [the releases page](https://github.com/rafters-studio/smugglr/releases), which shows each archive's SHA-256.
+The GitHub release for tag v0.6.7 carries one archive per target: smugglr-\<target\>.tar.gz for x86\_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86\_64-apple-darwin and aarch64-apple-darwin, and smugglr-x86\_64-pc-windows-msvc.zip for Windows. Download the one for your machine from [the releases page](https://github.com/rafters-studio/smugglr/releases), which shows each archive's SHA-256.
 
 On Linux and macOS, x86\_64 or aarch64, one line fetches the latest release's binary into `~/.local/bin/smugglr`:
 
 <WrapCode>{"curl -fsSL https://smugglr.dev/install | bash"}</WrapCode>
+
+On Windows, x86\_64, in Windows PowerShell 5.1 or PowerShell 7, one line fetches the latest release's `smugglr.exe` into `$HOME\.local\bin`; `$env:SMUGGLR_VERSION` installs a tag instead:
+
+<WrapCode>{"irm https://smugglr.dev/install.ps1 | iex"}</WrapCode>
 
 </ManualSection>
 
@@ -33,13 +39,13 @@ Run it again. Nothing changed, so nothing moves.
 
 <WrapCode>{OUT.in_step}</WrapCode>
 
-Every block on this page was pasted from a run of the release binary, in a scratch directory, on local files; the mesh blocks come from two nodes on one machine.
+Every block on this page was pasted from a run of the release binary, in a scratch directory, on local files; the mesh blocks come from two nodes on one machine. The web app’s records come from a browser database syncing with `examples/hono-tab`.
 
 </ManualSection>
 
-<ManualSection id="change" note="edits, inserts and deletes cross both ways">
+<ManualSection id="change" note="on s50, edits, inserts and deletes cross both ways">
 
-Between the runs above, a row was edited and another deleted in `laptop/shop.db`, and a row was inserted in `server/shop.db`. The preview names what would move; the run, here as JSON, moves exactly that. A delete is seen now because smugglr remembers the last sync.
+Between the runs above, a row was edited and another deleted in `laptop/shop.db`, and a row was inserted in `server/shop.db`. The preview names what would move; the run, here as JSON, moves exactly that. A delete is seen now because [`s50`](/docs/pick-your-engine/), the default engine, remembers the last sync.
 
 <WrapCode>{OUT.moved_dry}</WrapCode>
 
@@ -66,7 +72,7 @@ The next run finds the two files in step.
     ],
     [
       "stopped",
-      "The table names the rows it stopped on. The other tables still move."
+      "The table names the rows it stopped on. On s50 the other tables still move."
     ]
   ]}
 />
@@ -92,7 +98,7 @@ The next run finds the two files in step.
     ],
     [
       "too much",
-      "A first sync heavier than max_wire. Nothing was sent."
+      "On s50, a first sync heavier than max_wire. Nothing was sent."
     ]
   ]}
 />
@@ -103,15 +109,15 @@ In JSON the record carries `status`, `first_sync`, `deletes_seen`, `tables` and 
 
 <ManualSection id="both" note="stop, then say which copy wins">
 
-Here `sku-0412` was edited in both files after the last sync. smugglr stops rather than choose, names the row, and exits `3`.
+Here `sku-0412` was edited in both files after the last sync. [`s50`](/docs/pick-your-engine/) stops rather than choose, names the row, and exits `3`.
 
 <WrapCode>{OUT.stop}</WrapCode>
 
-A stop in one table does not hold the others back. When another table moved first, the run is `stopped in part` and exits `4` instead.
+On `s50`, a stop in one table does not hold the others back. When another table moved first, the run is `stopped in part` and exits `4` instead.
 
 <WrapCode>{OUT.partial}</WrapCode>
 
-`--sync-mode source` keeps the source’s copy and `target` the target’s. Each overwritten row is named in the preview and again in the run.
+On `s50`, `--sync-mode source` keeps the source’s copy and `target` the target’s. Each overwritten row is named in the preview and again in the run.
 
 <WrapCode>{OUT.source_dry}</WrapCode>
 
@@ -127,9 +133,9 @@ A D1 place is `d1://<database-name>`. smugglr reads the account and token from `
 
 <WrapCode>{OUT.d1_missing}</WrapCode>
 
-smugglr keeps no secrets and has no environment of its own. It reads the two variables from the environment it runs in; set them however you keep them:
+smugglr keeps no secrets and has no environment of its own. It reads the two variables from the environment it runs in:
 
-<WrapCode>{"CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop --dryrun"}</WrapCode>
+<WrapCode>{"smugglr sync ./shop.db d1://shop --dryrun"}</WrapCode>
 
 Tables a sync should not touch in a shared database go in the config’s `ignore` list. smugglr checks that both places have the same shape before it reads a row, and a table the two places hold differently stops the run:
 
@@ -142,6 +148,50 @@ Ignore the table, and the check skips it. D1’s own `_cf_*` tables are ignored 
 <WrapCode>{OUT.ignored}</WrapCode>
 
 --table does not narrow the shape check: every table both places hold is checked, so a mismatch in a table you did not name still stops the run.
+
+</ManualSection>
+
+<ManualSection id="web" note="the app opens it, the first sync runs itself">
+
+A web app keeps its own SQLite database in the browser with the [`smugglr`](https://www.npmjs.com/package/smugglr) package and syncs it with a service the app runs.
+
+<WrapCode>{"pnpm add smugglr"}</WrapCode>
+
+smugglr ships no server. `examples/hono-tab` in the smugglr repo is one service: a Hono Worker over D1 that answers for the signed-in person's rows. The app points at it with an endpoint and the person's session.
+
+The page must be cross-origin isolated, which SQLite’s storage in the browser needs. Serve it with these two headers:
+
+<WrapCode>{"Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp"}</WrapCode>
+
+<WrapCode>{"import { open } from 'smugglr';\n\nconst db = await open({\n  endpoint: 'https://app.example/place',\n  headers: { authorization: `Bearer ${session}` },\n  schema: SCHEMA,\n});"}</WrapCode>
+
+The database is still there on the next page load, and `schema` runs on each `open()`, so write it to be run again, with `CREATE TABLE IF NOT EXISTS`.
+
+`open()` runs the first sync itself, into the empty database, and keeps its record in `db.record`. This is that record: `first_sync` is true, and 2 rows came to the browser in each of two tables.
+
+<WrapCode out="web_open">{WEB.web_open}</WrapCode>
+
+Every later sync runs when the app calls `db.sync()`, which returns the record. Here the app wrote one note first. One row went to the service, and the other table stayed in step.
+
+<WrapCode out="web_sync">{WEB.web_sync}</WrapCode>
+
+The record is the same record the command line prints, as JSON.
+
+If the worker’s script cannot be loaded, `open()` rejects with an error that names the script. If the worker fails after `open()`, every call waiting on it rejects, and so does every later one; no more `table-changed` fires, and the app calls `open()` again to go on. After `close()`, or when a call is still waiting its turn as `close()` ends the worker, the call rejects with `the tab's database is closed`. A sync already running finishes first.
+
+`@smugglr/zustand` and `@smugglr/nanostores` make a store a view on one table of that database, one item per row, keyed by the table’s one-column primary key. An item the app changes is written as its row, and a removed key deletes the row. After a sync, only the changed keys reload. The app still calls `db.sync()`. [`examples/stores`](https://github.com/rafters-studio/smugglr/tree/main/examples/stores) in the smugglr repo is one page with both stores on one database.
+
+With [`@smugglr/zustand`](https://www.npmjs.com/package/@smugglr/zustand), a middleware makes one field of the state the table’s rows:
+
+<WrapCode>{"pnpm add @smugglr/zustand smugglr zustand"}</WrapCode>
+
+<WrapCode>{"import { createStore } from 'zustand/vanilla';\nimport { smugglr } from '@smugglr/zustand';\n\nconst store = createStore(\n  smugglr(() => ({ todos: {} }), {\n    tab: db,\n    table: 'todos',\n    collection: 'todos',\n  }),\n);"}</WrapCode>
+
+With [`@smugglr/nanostores`](https://www.npmjs.com/package/@smugglr/nanostores), `bind` ties a map store to the table:
+
+<WrapCode>{"pnpm add @smugglr/nanostores smugglr nanostores"}</WrapCode>
+
+<WrapCode>{"import { map } from 'nanostores';\nimport { bind } from '@smugglr/nanostores';\n\nconst todos = map({});\nbind(todos, { tab: db, table: 'todos' });"}</WrapCode>
 
 </ManualSection>
 
@@ -163,7 +213,7 @@ A sync between those two places afterwards still counts as a first sync, so it w
 
 <WrapCode>{OUT.sync_after_retrieve}</WrapCode>
 
-smugglr does not decide for you when a first sync is large. Set `max_wire` in the config and a first sync heavier than that stops with exit `5` and names stash and retrieve. Here `max_wire = "10 B"` trips on two small rows; the run exits 5 and sends nothing. The command in the record needs the key file and node name from above, and a directory for the blobs.
+smugglr does not decide for you when a first sync is large. On [`s50`](/docs/pick-your-engine/), set `max_wire` in the config and a first sync heavier than that stops with exit `5` and names stash and retrieve. Here `max_wire = "10 B"` trips on two small rows; the run exits 5 and sends nothing. The command in the record needs the key file and node name from above, and a directory for the blobs.
 
 <WrapCode>{OUT.too_much}</WrapCode>
 
@@ -197,9 +247,10 @@ The [CLI reference](/docs/cli/) lists the mesh flags and settings, and [How smug
 
 </ManualSection>
 
-<ManualSection id="next" note="two more pages">
+<ManualSection id="next" note="three more pages">
 
 - [How smugglr decides](/docs/how-smugglr-decides/): what moves, what stops, and why a row that moved on is never overwritten.
 - [CLI reference](/docs/cli/): the flags, places, config keys and exit codes.
+- [Pick your engine](/docs/pick-your-engine/): `s50`, the default, or `2jz-gte`, and what each reads, keeps and carries.
 
 </ManualSection>

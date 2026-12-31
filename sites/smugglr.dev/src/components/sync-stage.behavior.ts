@@ -18,12 +18,12 @@ export const SS_COPY = {
     "Animation of a sync between two SQLite files, laptop/shop.db and server/shop.db. " +
     "One row is read, hashed, smuggled across and checked on the way, checked against the server’s own copy, " +
     "then written and read back with matching hashes. Then rows arrive on both sides and cross both ways, faster " +
-    "and faster; rows that already match never move, and a row changed on both sides stops and is named. " +
+    "and faster; rows that already match never move, and on s50, the default engine, a row changed on both sides stops and is named. " +
     "It ends: smugglr data is safe data.",
   stillLabel: "How smugglr syncs a row, in five steps",
   caps: [
     "smugglr reads sku-0412 from laptop/shop.db.",
-    "BLAKE3 of the word “hash” begins b6716efe. Every row is hashed the same way, and sku-0412 no longer matches the server.",
+    "BLAKE3 of the word “hash” begins b6716efe. s50 hashes every row the same way, and sku-0412 no longer matches the server.",
     "Only that row crosses, and its hash is checked on the wire. The other seven match, so they stay put.",
     "Before it writes, server/shop.db hashes its own copy: still the one it read.",
     "It writes the row, reads it back, and the hashes match.",
@@ -36,7 +36,7 @@ export const SS_COPY = {
     ["WRITE", "sku-0412  7d1c09ae = 7d1c09ae"],
   ],
   stillThen:
-    "Then every row, both ways at once. Rows that match stay where they are; changed rows cross, each hash checked on the wire. A row changed on both sides stops and is named.",
+    "Then every row, both ways at once. Rows that match stay where they are; changed rows cross, each hash checked on the wire. On s50, a row changed on both sides stops and is named.",
   closingA: "smugglr data is",
   closingB: "safe data.",
   keys: [
@@ -52,7 +52,7 @@ export const SS_COPY = {
 } as const;
 
 const STOP_CAP =
-  "sku-0099 changed on both sides. smugglr stops and names the row rather than guess.";
+  "sku-0099 changed on both sides. s50 stops and names the row rather than guess.";
 const READ_BACK_CAP = "Read back on both sides. Every hash matches.";
 // First 8 hex of BLAKE3("hash"), computed with blake3 1.8.7, the crate smugglr uses.
 const HASH_OF_HASH = "b6716efe";
@@ -814,23 +814,8 @@ export function bindSyncStage(root: HTMLElement): () => void {
   );
   observer.observe(root);
 
-  // Dark when the viewer is: prefers-color-scheme dark or data-theme="dark" on
-  // the root, unless the root says light. The stage then takes rafters' .dark scope.
-  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-  const docRoot = document.documentElement;
-  function applyTheme(): void {
-    const theme = docRoot.getAttribute("data-theme");
-    root.classList.toggle("dark", theme === "dark" || (theme !== "light" && scheme.matches));
-  }
-  applyTheme();
-  scheme.addEventListener("change", applyTheme);
-  const themeObserver = new MutationObserver(applyTheme);
-  themeObserver.observe(docRoot, { attributes: true, attributeFilter: ["data-theme"] });
-
   return () => {
     stop();
     observer.disconnect();
-    themeObserver.disconnect();
-    scheme.removeEventListener("change", applyTheme);
   };
 }

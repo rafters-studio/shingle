@@ -2,8 +2,8 @@
 import Base from "@/src/layouts/Base.astro";
 import BandHead from "@/components/band-head.astro";
 import BandSection from "@/components/band-section.astro";
-import Install from "@/components/install.astro";
-import MigratrSection from "@/components/migratr-section.astro";
+import InstallSection from "@/components/install-section.astro";
+import WaysSection from "@/components/ways-section.astro";
 import SpacedSection from "@/components/spaced-section.astro";
 import SyncStage from "@/components/sync-stage.astro";
 import WrapCode from "@/components/wrap-code.astro";
@@ -18,23 +18,24 @@ import {
 } from "@/components/ui/table.classes";
 import { Code, P } from "@/components/ui/typography.astro";
 import MANUAL from "@/src/smugglr/manual-output.json";
-import { smugglrRelease } from "@/src/smugglr/release";
 
 const LEDE =
-  "smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
-const INSTALL = smugglrRelease.command;
+  "By default, smugglr compares every row by its hash and moves only what changed. When it cannot be sure, it stops and names the rows.";
 
-// Captured from the smugglr 0.6.4 release binary by scripts/capture-manual.sh; never typed.
+// Captured from the smugglr 0.6.7 release binary by scripts/capture-manual.sh; never typed.
 const OUT = {
   moved_dry: MANUAL.moved_dry,
   moved_json: MANUAL.moved_json,
-  mesh_insert: MANUAL.mesh_insert,
 };
 
 type Block =
-  | { kind: "p"; text: string; code?: string }
+  | { kind: "p"; text: string; code?: string; engine?: true }
   | { kind: "table"; head: string[]; rows: string[][] }
-  | { kind: "out"; name: keyof typeof OUT };
+  | { kind: "out"; name: keyof typeof OUT }
+  | { kind: "ways" };
+
+/** Text with `code` spans: the even parts are text, the odd parts code. */
+const spans = (text: string): string[] => text.split("`");
 
 interface Sec {
   num: string;
@@ -47,124 +48,90 @@ const SECTIONS: Sec[] = [
   {
     num: "01",
     title: "SCOPE",
-    note: "one paragraph",
+    note: "what it does",
     blocks: [
-      {
-        kind: "p",
-        text: "smugglr keeps SQLite databases in step: a local file, any service that speaks HTTP-SQL, and Cloudflare D1. One Rust binary. Each row is compared by a 16-byte BLAKE3 hash of its contents, so only rows that changed cross the wire; a large first sync can move as a stash and a retrieve. A row changed in both places stops and is named; nothing is overwritten unless you say so. On a local network where nobody is in charge, smugglr mesh keeps nodes in step as changes happen. Every run prints a record, --json on request, and exits with a code that says what happened. smugglr sync <a> <b> --discover writes nothing and says what two places are and what a sync between them would meet. smugglr exec runs a migration's statements on a place for migratr. smugglr stash and smugglr retrieve, the multi shape, move a person's own devices through signed blobs.",
-      },
+      { kind: "p", text: "smugglr keeps SQLite databases in step: one Rust binary, also Rust crates and a browser package. s50, the default engine, compares every row by a hash of its contents, so only rows that changed move. A row changed in both places stops the sync and is named; nothing is overwritten unless you say so.", engine: true },
+      { kind: "p", text: "`smugglr sync <a> <b> --discover` says what two places are and what a sync between them would meet, and writes nothing. `smugglr exec` runs migratr's statements on a place." },
     ],
   },
   {
     num: "02",
-    title: "INSTALL",
-    note: "one binary, two ways",
+    title: "WAYS TO SYNC",
+    note: "pick the one that fits",
     blocks: [
-      {
-        kind: "table",
-        head: ["channel", "command", "what you get"],
-        rows: [
-          [
-            "Release archive",
-            "https://github.com/rafters-studio/smugglr/releases",
-            "smugglr-<target>.tar.gz for four unix targets (x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin); smugglr-x86_64-pc-windows-msvc.zip for Windows",
-          ],
-          [
-            "install.sh",
-            INSTALL,
-            "The latest release’s binary in ~/.local/bin/smugglr, on Linux and macOS, x86_64 or aarch64",
-          ],
-        ],
-      },
+      { kind: "ways" },
     ],
   },
   {
     num: "03",
     title: "PLACES",
-    note: "one engine, every place",
+    note: "what an address looks like",
     blocks: [
       {
         kind: "table",
         head: ["place", "address", "credentials"],
         rows: [
-          ["Local file", "./shop.db", "none"],
-          ["HTTP-SQL service", "https://db.example.com", "none sent"],
-          ["Cloudflare D1", "d1://shop", "CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN"],
+          ["A local SQLite file", "`./shop.db`", "None."],
+          ["A service that speaks HTTP-SQL", "`https://...`", "smugglr sends none of its own."],
+          ["Cloudflare D1", "`d1://shop`", "`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, read from the environment smugglr runs in."],
+          ["A web app", "Through the `smugglr` package and the endpoint the app names.", "The headers the app's sign-in needs."],
         ],
-      },
-      {
-        kind: "p",
-        text: "smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in, set however you keep them: ",
-        code: "CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop",
       },
     ],
   },
   {
     num: "04",
-    title: "EXIT CODES",
-    note: "scripts branch on these",
-    blocks: [
-      {
-        kind: "table",
-        head: ["code", "meaning"],
-        rows: [
-          ["0", "Done, or a preview. Every row written was read back as written."],
-          ["2", "Refused before anything was read or written: a bad flag, place or config, or a missing D1 variable."],
-          ["3", "Stopped before writing anything, or --discover found a sync would stop."],
-          ["4", "Wrote something and is not done. Run it again; a stopped table stops again until its rows are settled."],
-          ["5", "Too much for the wire. Nothing was sent."],
-        ],
-      },
-    ],
-  },
-  {
-    num: "05",
-    title: "SYNC MODES",
-    note: "when a row changed in both places",
+    title: "WHEN A ROW CHANGED IN BOTH PLACES",
+    note: "you choose the winner",
     blocks: [
       {
         kind: "table",
         head: ["--sync-mode", "what happens"],
         rows: [
-          ["stop", "Default. The table stops and names the rows."],
-          ["source", "The source’s copy is kept; each overwritten row is named."],
-          ["target", "The target’s copy is kept; each overwritten row is named."],
-          ["last", "The copy whose steering column is further on is kept."],
+          ["`stop`", "The default. The table stops and names the rows."],
+          ["`source`", "The first place's copy is kept, and each overwritten row is named."],
+          ["`target`", "The second place's copy is kept, and each overwritten row is named."],
+          ["`last`", "The copy whose steering column is further on is kept. The steering column is a column you already have, such as `updated_at`."],
         ],
       },
+      { kind: "p", text: "These are s50’s rules.", engine: true },
     ],
   },
   {
-    num: "06",
+    num: "05",
     title: "THE RECORD",
-    note: "pasted from the release binary",
+    note: "dry run, then the run",
     blocks: [
-      { kind: "p", text: "The preview names what would move. The run, here as JSON, moves exactly that." },
+      { kind: "p", text: "A dry run names what would move; the run moves exactly that and says so, as text or as JSON." },
       { kind: "out", name: "moved_dry" },
       { kind: "out", name: "moved_json" },
     ],
   },
   {
-    num: "07",
-    title: "MESH",
-    note: "nobody in charge",
+    num: "06",
+    title: "EXIT CODES",
+    note: "what the number tells you",
     blocks: [
       {
-        kind: "p",
-        text: "smugglr mesh keeps every node on a local network that holds one key in step, as changes happen. Each change is signed, sealed and resent until each peer has decided it. A node is named by its machine; on a network with no broadcast, a peers setting names the others.",
+        kind: "table",
+        head: ["code", "meaning"],
+        rows: [
+          ["`0`", "Done, or a dry run. Every row written was read back as written."],
+          ["`2`", "Refused before anything was read or written: a bad flag, place or config, or a missing D1 variable."],
+          ["`3`", "Stopped before writing anything."],
+          ["`4`", "Wrote something and is not done. Run it again; a stopped table stops again until its rows are settled."],
+          ["`5`", "Too much for one sync. Nothing was sent."],
+        ],
       },
-      { kind: "out", name: "mesh_insert" },
     ],
   },
   {
-    num: "08",
+    num: "07",
     title: "LIMITS",
-    note: "said in the same breath",
+    note: "true of smugglr 0.6.7",
     blocks: [
-      {
-        kind: "p",
-        text: "Direct and mesh syncs exist in 0.6.4: --sync-type hub and multi are refused as not built yet, and stash and retrieve are the multi shape as commands. smugglr sends no credentials to an HTTP-SQL place. A first sync cannot see deletes. A mesh node that restarts can be taken by the others for a second machine under its name (#684).",
-      },
+      { kind: "p", text: "A first sync cannot see deletes, because there is no last agreement to compare with. A table without a primary key stops the sync." },
+      { kind: "p", text: "D1 refuses a query whose result is over 50 MB, and smugglr reads each D1 table in one query, so a table over 50 MB stops the sync. Put it in the config's ignore list and move it another way." },
     ],
   },
 ];
@@ -175,17 +142,7 @@ const SECTIONS: Sec[] = [
   <Container as="article" size="full" padding="0">
   <SyncStage />
 
-  <SpacedSection label="Install" space="24">
-    <Container size="4xl" padding="0">
-      <Install release={smugglrRelease} />
-    </Container>
-  </SpacedSection>
-
-  <SpacedSection label="migratr" space="24">
-    <Container size="4xl" padding="0">
-      <MigratrSection />
-    </Container>
-  </SpacedSection>
+  <InstallSection />
 
   <SpacedSection label="Machine-readable summary" space="24" dark>
     <Container size="4xl" padding="0" gap="24">
@@ -198,10 +155,19 @@ const SECTIONS: Sec[] = [
               if (block.kind === "p") {
                 return (
                   <P>
-                    {block.text}
+                    {spans(block.text).map((part, i) => (i % 2 ? <Code>{part}</Code> : part))}
                     {block.code && <Code>{block.code}</Code>}
+                    {block.engine && (
+                      <>
+                        {" "}
+                        <a href="/docs/pick-your-engine/">Pick your engine.</a>
+                      </>
+                    )}
                   </P>
                 );
+              }
+              if (block.kind === "ways") {
+                return <WaysSection />;
               }
               if (block.kind === "out") {
                 return <WrapCode out={block.name}>{OUT[block.name]}</WrapCode>;
@@ -218,8 +184,8 @@ const SECTIONS: Sec[] = [
                   <tbody class={tableBodyClasses}>
                     {block.rows.map((row) => (
                       <tr class={tableRowClasses}>
-                        {row.map((cell, i) => (
-                          <td class={tableCellClasses}>{i === 0 ? <Code>{cell}</Code> : cell}</td>
+                        {row.map((cell) => (
+                          <td class={tableCellClasses}>{spans(cell).map((part, j) => (j % 2 ? <Code>{part}</Code> : part))}</td>
                         ))}
                       </tr>
                     ))}

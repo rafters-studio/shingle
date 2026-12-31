@@ -1,0 +1,218 @@
+---
+title: "Pick your engine"
+description: "smugglr sync has two engines, s50 and 2jz-gte: when to pick each, what each reads and keeps, and what 2jz-gte does not do."
+layout: "../../layouts/Manual.astro"
+---
+
+import ManualSection from "@/src/components/ManualSection.astro";
+import ManualTable from "@/src/components/ManualTable.astro";
+import EngineDrawing from "@/components/engine-drawing.astro";
+import Grid from "@/components/ui/grid.astro";
+import WrapCode from "@/components/wrap-code.astro";
+import OUT from "@/src/smugglr/manual-output.json";
+
+<Grid id="engines" columns={{ base: 1, sm: 2 }} gap="6" padding="0">
+<EngineDrawing engine="s50">
+Reads every row of both places on every run and keeps a hash for each. Carries deletes. It runs when the config names no engine.
+</EngineDrawing>
+<EngineDrawing engine="2jz-gte">
+Keeps one date per table and asks each place for the rows from the day before it. Carries no deletes. It runs only when the config names it.
+</EngineDrawing>
+</Grid>
+
+<ManualSection id="choice" note="engine, in the config">
+
+If you use `DELETE`, stay on `s50`.
+
+<ManualTable
+  plain
+  head={["", "s50, the default", "2jz-gte"]}
+  rows={[
+    [
+      "Pick it when",
+      "Rows are deleted with DELETE, or you want smugglr to stop on a row changed in both places.",
+      "A steering column says when each row changed, rows are never deleted with DELETE, and reading every row on every sync costs too much."
+    ],
+    [
+      "Deletes",
+      "Carried: a row deleted in one place is deleted in the other.",
+      "Not carried: the row stays in the other place, and may be copied back."
+    ],
+    [
+      "Reads on a sync",
+      "Every row of both places.",
+      "The rows from the day before last_sync, with any whose steering value is missing or does not sort by time. Some tables are read whole."
+    ],
+    [
+      "Needs",
+      "A primary key on each table.",
+      "A primary key on each table. To read less than the whole table, a steering column, indexed in both places."
+    ],
+    [
+      "Keeps",
+      "Each key’s last agreed hash, for each pair of places, in the config directory.",
+      "One date per table, last_sync, in the config file."
+    ],
+    [
+      "A row changed in both places",
+      "Stops and is named, unless --sync-mode says which copy wins.",
+      "The copy further on by the steering column is kept, under every --sync-mode. The mode decides only where the values give no order."
+    ]
+  ]}
+/>
+
+</ManualSection>
+
+<ManualSection id="turn-on" note="two config lines and an index">
+
+<WrapCode>{"engine = \"2jz-gte\"\nsteering = \"updated_at\""}</WrapCode>
+
+The file is `config.toml` in `$XDG_CONFIG_HOME/smugglr`, else `$HOME/.config/smugglr`. `steering` names the column that says when a row changed; a table can name its own under `[tables.<name>]`, and several columns go comma-separated. Which text is read as a date is under [Dates in the steering column](/docs/how-smugglr-decides/#dates).
+
+Then index the steering column, in both databases. smugglr never adds an index, or anything else, to a database, so this one is yours to add:
+
+<WrapCode>{"CREATE INDEX orders_updated_at ON orders (updated_at);"}</WrapCode>
+
+With it, a place finds the rows from the day before `last_sync` without reading the rest. Without it the answer is the same, but every sync reads the whole table to find it, and a service that bills by rows read bills for all of them. When `steering` names several columns, each needs its own index. An index does nothing for a table that is read whole, or for `s50`. The difference in time is under Speeds below.
+
+It is the day before because a date written in another time zone can carry an earlier day. A day that holds many rows, as after a bulk import, is read again on each sync until `last_sync` is two dates past it.
+
+</ManualSection>
+
+<ManualSection id="last-sync" note="in the config file">
+
+smugglr writes `last_sync` after a run that is done, under a heading for the two places, and leaves the rest of the file as you wrote it. Here `laptop/shop.db` holds `n1`, `n2` and `n3`, stamped a day apart:
+
+<WrapCode>{OUT.ls_first}</WrapCode>
+
+Read it in the config file. The paths are shown from the scratch directory; the file holds them in full.
+
+<WrapCode>{OUT.ls_config}</WrapCode>
+
+The heading holds each place’s address and is the same whichever place is named first. The address is written to the config. `last_sync` is a date and time in UTC, to the millisecond, whatever form the steering column holds.
+
+Here `n0` is added on the server, stamped three weeks behind `last_sync`. The run does not see it:
+
+<WrapCode>{OUT.ls_behind}</WrapCode>
+
+Set `last_sync` back, and the next run reads the rows from there on again:
+
+<WrapCode>{OUT.ls_back}</WrapCode>
+
+Remove the line, and the next run reads every row. Here another row, `n00`, has been added far behind:
+
+<WrapCode>{OUT.ls_remove}</WrapCode>
+
+A table is read whole, every row in both places, in these cases:
+
+<ManualTable
+  plain
+  head={["read whole when","note"]}
+  rows={[
+    [
+      "It has no last_sync yet, or no steering column.",
+      "smugglr writes one after a run that is done."
+    ],
+    [
+      "Its last_sync is not a date smugglr reads with nothing set, or is later than now.",
+      "Text goes in quotes."
+    ],
+    [
+      "Its steering column has a format.",
+      "On every sync."
+    ],
+    [
+      "Its steering column is a UUIDv7 in the primary key.",
+      "That time is when the row was made and does not change when the row is edited. The table keeps no last_sync."
+    ],
+    [
+      "A row in either place has no value in any steering column, or one that cannot be read.",
+      "The table keeps no last_sync while it holds one, and the record names it."
+    ]
+  ]}
+/>
+
+One such value is not found this way: text written like a date from 2000 on that cannot be one, such as `2026-02-30`. Added or edited once the table has a `last_sync`, and sorting before the day before it, that row is not carried and the record does not name it until the table is next read whole. Rows stamped before 2000, or in a style that does not sort by time, a UUIDv7 among them, are asked for on every run, so a column of them costs more than one of ISO dates.
+
+</ManualSection>
+
+<ManualSection id="limits" note="said in the same breath">
+
+2jz-gte carries no real deletes. A row removed with `DELETE` stays in the other place. Behind `last_sync` it is not read, and the places stay different; at or past it, it is a row one place alone holds, and it is copied back. Here `n1` and `n3` are deleted on the laptop after the first sync. `n3` was at `last_sync` and comes back; `n1` was behind it and stays gone from the laptop:
+
+<WrapCode>{OUT.del_sync}</WrapCode>
+
+When a table is read whole, every such row is copied back. Here `n4` is added on the laptop with no `updated_at`, and `n1` returns:
+
+<WrapCode>{OUT.del_whole}</WrapCode>
+
+A row marked deleted in a column of its own, named in `steering`, travels as an edit.
+
+<ManualTable
+  plain
+  head={["also", "what happens"]}
+  rows={[
+    [
+      "A row stamped behind last_sync",
+      "Missed until its table is read whole."
+    ],
+    [
+      "A first sync",
+      "Not held to max_wire."
+    ],
+    [
+      "A value over a place’s limit",
+      "Named on the run that refuses it. Once last_sync is past that row, later runs say in step while the places differ."
+    ],
+    [
+      "A row whose referenced row is gone",
+      "Not named, so a place that enforces foreign keys refuses it on every run."
+    ],
+    [
+      "--table with a table neither place has",
+      "Says done and exits 0, where s50 refuses it."
+    ],
+    [
+      "Two pairs of places syncing at once",
+      "Can write over each other’s last_sync. The config stays valid, and the usual cost is that the next run reads more rows than it needs. An edit to the config saved at that moment can be lost, and, from reading the code, a last_sync just removed can come back, after which a row stamped behind it is missed."
+    ],
+    [
+      "The browser and the mesh",
+      "Do not use it."
+    ],
+    [
+      "An adapter written outside smugglr, without Place::select",
+      "Cannot be synced on it once a steering column is named."
+    ],
+    [
+      "D1",
+      "The way it asks for rows has not been run on a real D1 database."
+    ]
+  ]}
+/>
+
+</ManualSection>
+
+<ManualSection id="speeds" note="measured, one build">
+
+Two local files of 3,500,000 rows each, one table `orders (id text primary key, body text not null, updated_at text)`, 309 MB a file, 426 MB with the index. The rows are stamped evenly over 700 days, 5,000 a day. Before each run 20 rows are edited in one file and stamped now. Each figure is the whole command, `smugglr sync laptop/shop.db server/shop.db`, the median of seven runs after one warm-up.
+
+<ManualTable
+  head={["engine","updated_at indexed","not indexed"]}
+  rows={[
+    [
+      "s50",
+      "8,674 ms",
+      "8,713 ms"
+    ],
+    [
+      "2jz-gte",
+      "67 ms",
+      "630 ms"
+    ]
+  ]}
+/>
+
+smugglr 0.6.5, release build, on an Apple M4 with 10 cores and 16 GB, macOS 27.2.1, the files on an external USB SSD. The load average was between 2.3 and 2.9. Hosted places are not measured here.
+
+</ManualSection>

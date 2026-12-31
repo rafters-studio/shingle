@@ -1,0 +1,109 @@
+---
+/**
+ * The home install section: how you will use smugglr, in tabs (command line,
+ * Rust, web), and in each one thing to copy. The command line shows the
+ * installer for the visitor's own machine, with a switch to the other; the
+ * versions are read when the site builds (src/install/data.ts). migratr and
+ * forgr are one line each, linking their own pages, which carry their install.
+ *
+ * @cognitive-load 2/10 - One choice, one command
+ * @attention-economics The visitor sees one command; everything else is one choice away
+ * @accessibility Tabs from rafters' score; each command is real text with a native Copy button; the platform switch is a native button that names the other platform
+ */
+import Button from "@/components/ui/button.astro";
+import Container from "@/components/ui/container.astro";
+import { H2 } from "@/components/ui/typography.astro";
+import { installData, INSTALLERS } from "@/src/install/data";
+import InstallLine from "./install-line.astro";
+import InstallTabs from "./install-tabs.astro";
+import SpacedSection from "./spaced-section.astro";
+import WrapCode from "./wrap-code.astro";
+
+const data = await installData();
+const { smugglr } = data.programs;
+const crate = data.crates.find((c) => c.name === "smugglr-sync");
+
+const ways = [
+  { value: "cli", label: "Command line" },
+  { value: "rust", label: "Rust" },
+  { value: "web", label: "Web" },
+];
+const platforms = [
+  { os: "unix", other: "On Windows?" },
+  { os: "windows", other: "On macOS or Linux?" },
+] as const;
+const WEB = "const db = await open({ endpoint, headers, schema });\nawait db.sync();";
+---
+
+<SpacedSection label="Install" space="16">
+  <Container size="4xl" padding="0" gap="6">
+    <H2>Install</H2>
+    <InstallTabs id="install-how" value="cli" tabs={ways}>
+      <Fragment slot="panel-cli">
+        <Container gap="2" padding="0" data-install-platforms>
+          {
+            platforms.map((p) => (
+              <Container gap="2" padding="0" data-os={p.os} hidden={p.os === "windows"}>
+                <InstallLine command={INSTALLERS[p.os].smugglr} id={`${p.os}-smugglr`} />
+                <Container as="article" padding="0">
+                  <p>
+                    <strong>smugglr</strong> {smugglr.tag} · <a href={smugglr.url}>archives and checksums</a> ·{" "}
+                    <Button id={`${p.os}-switch`} variant="link">
+                      {p.other}
+                    </Button>
+                  </p>
+                </Container>
+              </Container>
+            ))
+          }
+        </Container>
+      </Fragment>
+      <Fragment slot="panel-rust">
+        <Container gap="2" padding="0">
+          {crate && <InstallLine command={crate.command} id="rust-smugglr" />}
+          <Container as="article" padding="0">
+            <p>
+              <strong>{crate?.name}</strong> {crate?.version} · <a href="/docs/">The smugglr docs</a>
+            </p>
+          </Container>
+        </Container>
+      </Fragment>
+      <Fragment slot="panel-web">
+        <Container gap="2" padding="0">
+          <InstallLine command="pnpm add smugglr" id="web-smugglr" />
+          <WrapCode>{WEB}</WrapCode>
+          <Container as="article" padding="0">
+            <p>
+              <a href="https://www.npmjs.com/package/smugglr"><strong>smugglr</strong> on npm</a> ·{" "}
+              <a href="/docs/get-started/#web">A web app and its service</a>
+            </p>
+          </Container>
+          <Container as="article" padding="0">
+            <p>
+              With a store: <a href="https://www.npmjs.com/package/@smugglr/zustand" data-package><code>@smugglr/zustand</code></a> or{" "}
+              <a href="https://www.npmjs.com/package/@smugglr/nanostores" data-package><code>@smugglr/nanostores</code></a>
+            </p>
+          </Container>
+        </Container>
+      </Fragment>
+    </InstallTabs>
+    <Container as="article" padding="0">
+      <p>
+        Also: <a href="/migratr/">migratr</a>, schema migrations for SQLite · <a href="/forgr/">forgr</a>, test data from your schema
+      </p>
+    </Container>
+  </Container>
+</SpacedSection>
+
+<script>
+  import { bindPlatformSwitch } from "./install-copy.behavior";
+
+  bindPlatformSwitch();
+</script>
+
+<style>
+  /* A package's name is one word: it moves to the next line whole. */
+  [data-package] {
+    white-space: nowrap;
+  }
+</style>

@@ -30,11 +30,11 @@ import OUT from "@/src/smugglr/manual-output.json";
     ],
     [
       "--sync-type direct|mesh",
-      "How the places connect; direct is the default. mesh takes one place and is smugglr mesh. hub and multi are refused as not built yet."
+      "How the places connect: direct, the default, or mesh, which takes one place and is smugglr mesh. A web app syncing with its service is a direct sync; stash and retrieve are their own commands."
     ],
     [
       "--sync-mode <mode>",
-      "What happens to a row changed on both sides: stop (the default), source, target or last. See Sync modes."
+      "On s50, what happens to a row changed on both sides: stop (the default), source, target or last. See Sync modes."
     ],
     [
       "--table <name>",
@@ -91,6 +91,8 @@ A sync writes a parent’s rows before its children’s, so a place that enforce
   ]}
 />
 
+These are `s50`’s rules. On `2jz-gte` the copy further on by the steering column is kept under every mode; the mode decides only where the values give no order. See [Pick your engine](/docs/pick-your-engine/).
+
 Without a steering column, `last` is refused before anything is read:
 
 <WrapCode>{OUT.last_nosteer}</WrapCode>
@@ -126,7 +128,7 @@ With `steering = "updated_at"` in the config, the preview and the run agree:
   ]}
 />
 
-smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in. Set them however you keep them:
+smugglr keeps no secrets and has no environment of its own; it reads the two D1 variables from the environment it runs in:
 
 <WrapCode>{"CLOUDFLARE_ACCOUNT_ID=<account-id> CLOUDFLARE_API_TOKEN=<token> smugglr sync ./shop.db d1://shop"}</WrapCode>
 
@@ -186,7 +188,7 @@ A retrieve names each change it drops with its change hash. --replay decides tha
 
 <WrapCode>{OUT.retrieve_replay}</WrapCode>
 
-stash and retrieve are multi: a person’s own devices kept in step through blobs the app stores, where the devices are not online together. The blobs, the device list and the keys are the app’s. `--sync-type multi` is not how to run it and is refused as not built.
+stash and retrieve keep a person’s own devices in step through signed blobs the app stores, where the devices are not online together. The blobs, the device list and the keys are the app’s.
 
 </ManualSection>
 
@@ -256,7 +258,7 @@ A D1 place and a file in the same shape have the same fingerprint. A refusal exi
 
 <WrapCode>{OUT.mesh_loose}</WrapCode>
 
-A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.4. No key is printed anywhere; a key is named by its id.
+A node signs and seals with the newest key and also accepts the one before it. The previous key is not retired in 0.6.7. No key is printed anywhere; a key is named by its id.
 
 A node is named by its machine’s name (`hostname`, or `COMPUTERNAME` on Windows), and every node needs its own: a node that finds its name taken by a node already running says so and does not join, and exits 3. It broadcasts to find peers and sends to them by unicast; on a network with no broadcast, the `peers` setting names the addresses to announce to. A change too large for one datagram crosses in numbered parts, each answered and resent until the row arrives whole.
 
@@ -306,7 +308,7 @@ A change a node drops is named in the record with its change hash and kept in a 
   ]}
 />
 
-The mesh is designed and tested for up to 50 nodes. A node away longer than the sunset prints the stash and retrieve commands that catch it up and keeps running; when an awake peer holds the rows, it takes a stash from that peer over the mesh. A node that restarts can be taken by the others for a second machine under its name; that is a known issue in 0.6.3 and 0.6.4 (#684), fixed after 0.6.4.
+The mesh is designed and tested for up to 50 nodes. A node away longer than the sunset prints the stash and retrieve commands that catch it up and keeps running; when an awake peer holds the rows, it takes a stash from that peer over the mesh.
 
 </ManualSection>
 
@@ -323,18 +325,40 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "steering",
-      "The steering column, by name, for all tables. A table can set its own under [tables.<name>]. --sync-mode last needs it."
+      "The steering column, by name, for all tables. A table can set its own under [tables.<name>]. --sync-mode last needs it. On 2jz-gte it may name several columns, comma-separated."
     ],
     [
       "max_wire",
-      "The most a first sync may send, in bytes or in units such as \"250 MB\" (decimal). 100 MB when unset."
+      "The most a first sync may send on s50, in bytes or in units such as \"250 MB\" (decimal). 100 MB when unset."
+    ],
+    [
+      "max_value",
+      "The largest value a sync or the mesh carries. 2 MB when unset; D1 takes 950,000 bytes at most. A row holding a larger one is named as refused, and every other row moves."
     ],
     [
       "graveyard",
       "Seconds a change is carried and a delete’s tombstone kept, for stash and retrieve. 12 hours by default."
+    ],
+    [
+      "engine",
+      "s50 when unset. What smugglr sync compares with: s50 or 2jz-gte. s50 reads every row of both places on every run and keeps a hash for each. 2jz-gte keeps one date per table and carries no deletes. Any other name exits 2, naming both."
+    ],
+    [
+      "format",
+      "None when unset. How the steering column’s text writes a date, in strftime notation, for all tables or under [tables.<name>]. Needed for any text but YYYY-MM-DD, alone or with a time and a zone, and a UUIDv7."
+    ],
+    [
+      "last_sync",
+      "None until smugglr writes it. 2jz-gte’s date for each table, under a heading for the two places: the furthest steering value either place held, in UTC to the millisecond. Written after a run that is done; the rest of the file is left as you wrote it. Set it back to read rows from there again, or remove it to read every row."
     ]
   ]}
 />
+
+The mesh’s own settings are in the [Mesh](#mesh) section.
+
+[Pick your engine](/docs/pick-your-engine/) says when to name `2jz-gte`, how to read `last_sync` and what the engine does not do. [Dates in the steering column](/docs/how-smugglr-decides/#dates) says which text is read with no `format`.
+
+<WrapCode>{OUT.engine_unknown}</WrapCode>
 
 <WrapCode>{"steering = \"updated_at\"\nignore = [\"audit\", \"cache_*\"]\nmax_wire = \"250 MB\"\n\n[tables.orders]\nsteering = \"modified\""}</WrapCode>
 
@@ -351,11 +375,11 @@ smugglr reads `config.toml` from its config directory: `$XDG_CONFIG_HOME/smugglr
     ],
     [
       "2",
-      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
+      "Usage error: a bad flag or place, a missing D1 variable, a config smugglr cannot read, a table without a steering column under --sync-mode last, an engine smugglr does not know, a format that cannot give a whole date, or a key file or --node that stash or retrieve needs, a key file the mesh refuses, or a mesh given more than one place."
     ],
     [
       "3",
-      "Stopped before writing anything: a row changed in both places, a shape that differs, a table without a primary key, a --discover that finds a sync would stop, a mesh node whose name is taken, or an exec that refuses."
+      "Stopped before writing anything: a row changed in both places (on 2jz-gte, only one whose values give no order), a shape that differs, a table without a primary key, a --discover that finds a sync would stop, a mesh node whose name is taken, or an exec that refuses."
     ],
     [
       "4",
@@ -386,11 +410,7 @@ A shape difference is carried under `shape`:
 
 </ManualSection>
 
-<ManualSection id="not-built" note="refused, not built">
-
---sync-type hub and multi are not built. The CLI says so and exits 2; do not plan around them.
-
-<WrapCode>{OUT.unknown_type}</WrapCode>
+<ManualSection id="limits" note="what 0.6.7 does not do">
 
 - Retiring the previous mesh key. A node accepts the key before the newest with no end date; nothing removes it but taking it out of the key file.
 

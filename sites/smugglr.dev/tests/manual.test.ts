@@ -4,9 +4,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ELEMENT_NODE, type ElementNode, type Node, parse, TEXT_NODE, walkSync } from "ultrahtml";
 import { describe, expect, it } from "vitest";
+import { isCopy } from "../src/smugglr/docs-copy";
 import { parseVersion, smugglrVersion } from "../src/smugglr/version";
 import fixture from "./fixtures/manual.json";
 import migratrBaseline from "./fixtures/migratr-main.json";
+
+/** The routes of the pages copied from the smugglr repo (#213), docs before examples, as the sidebar orders them. */
+function repoDocRoutes(): string[] {
+  const pages = join(process.cwd(), "src/pages/docs");
+  return readdirSync(pages, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".md"))
+    .map((e) => join(e.parentPath, e.name))
+    .filter((file) => isCopy(readFileSync(file, "utf8")))
+    .map((file) => `/docs/${file.slice(pages.length + 1).replace(/\.md$/, "")}/`)
+    .sort((a, b) => Number(a.includes("/examples/")) - Number(b.includes("/examples/")) || a.localeCompare(b));
+}
 
 const root = process.cwd();
 const dist = join(root, "dist");
@@ -52,8 +64,8 @@ function article(route: string): ElementNode[] {
 const routes = Object.keys(fixture.pages) as (keyof typeof fixture.pages)[];
 
 describe("manual pages", () => {
-  it("reads 0.6.4 from the changelog copy", () => {
-    expect(version).toBe("0.6.4");
+  it("reads 0.6.7 from the changelog copy", () => {
+    expect(version).toBe("0.6.7");
   });
 
   for (const route of routes) {
@@ -92,9 +104,9 @@ describe("manual pages", () => {
     });
   }
 
-  it("/docs/ lists the three manual pages", () => {
+  it("/docs/ lists the four manual pages first, then the docs copied from the smugglr repo", () => {
     const hrefs = article("docs").filter((e) => e.name === "a").map((a) => a.attributes["href"]);
-    expect(hrefs).toEqual(routes);
+    expect(hrefs).toEqual([...routes, ...repoDocRoutes()]);
   });
 });
 
@@ -103,8 +115,8 @@ describe("/changelog/", () => {
 
   it("renders the changelog copy", () => {
     const headings = article("changelog").filter((e) => e.name === "h2").map(text);
-    expect(headings).toContain("[0.6.4] - 2026-11-11");
-    expect(copy).toContain("## [0.6.4] - 2026-11-11");
+    expect(headings).toContain("[0.6.7] - 2026-12-29");
+    expect(copy).toContain("## [0.6.7] - 2026-12-29");
   });
 
   it("is listed in llms.txt", () => {
@@ -116,7 +128,7 @@ describe("/changelog/", () => {
   });
 });
 
-describe("what 0.6.4 does, in llms.txt and llms-full.txt", () => {
+describe("what 0.6.7 does, in llms.txt and llms-full.txt", () => {
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   const full = readFileSync(join(dist, "llms-full.txt"), "utf8");
 
@@ -134,16 +146,16 @@ describe("what 0.6.4 does, in llms.txt and llms-full.txt", () => {
 
   it("does not show smugglr sync --migratr as the way to migrate", () => {
     // The changelog copies are the record of releases and may name it; no other page does.
-    const pages = ["", "docs", "docs/cli", "docs/get-started", "docs/how-smugglr-decides", "migratr", "migratr/cli", "migratr/migrations", "migratr/library"];
+    const pages = ["", "docs", "docs/cli", "docs/get-started", "docs/how-smugglr-decides", "docs/pick-your-engine", "migratr", "migratr/cli", "migratr/migrations", "migratr/library"];
     for (const page of pages) {
       expect(readFileSync(join(dist, page, "index.html"), "utf8"), page).not.toContain("--migratr");
     }
     expect(readFileSync(join(dist, "migratr/index.html"), "utf8")).toContain("up --smuggl");
   });
 
-  it("names forgr once, with its crates.io name and nothing more", () => {
-    expect(full.match(/forgr/g)?.length).toBe(1);
-    expect(full).toContain("forgr on crates.io makes test data from the schema.json an app already has.");
+  it("has forgr's own page in llms-full.txt", () => {
+    expect(full).toContain("https://smugglr.dev/forgr/");
+    expect(full).toContain("forgr::schema!");
   });
 
   it("is not stale about S3 or version", () => {
@@ -237,6 +249,120 @@ describe("retired pages", () => {
   });
 });
 
+describe("the Windows installer redirect", () => {
+  it("sends /install.ps1 to install.ps1 on main", () => {
+    const lines = readFileSync(join(dist, "_redirects"), "utf8").split("\n");
+    expect(lines).toContain(
+      "/install.ps1  https://raw.githubusercontent.com/rafters-studio/smugglr/main/install.ps1  302",
+    );
+  });
+});
+
+describe("text 0.6.7 made untrue", () => {
+  for (const page of ["", "docs/get-started", "docs/how-smugglr-decides", "docs/cli", "docs/pick-your-engine"]) {
+    it(`/${page} names no 0.6.4 as current and lists #684 as open nowhere`, () => {
+      const body = readFileSync(join(dist, page, "index.html"), "utf8");
+      expect(body).not.toContain("0.6.4");
+      expect(body).not.toContain("#684");
+    });
+  }
+
+  it("get-started names tag v0.6.7 and gives the Windows line", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("tag v0.6.7");
+    expect(body).toContain("irm https://smugglr.dev/install.ps1 | iex");
+  });
+});
+
+describe("engine names", () => {
+  it("no built page or llms file says b48", () => {
+    const files = readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => /\.(html|txt)$/.test(f));
+    for (const file of files) expect(readFileSync(join(dist, file), "utf8"), file).not.toContain("b48");
+  });
+
+  it("shows both drawings, each with a text alternative", () => {
+    const drawings = article("docs/pick-your-engine").filter((e) => e.name === "svg" && e.attributes["role"] === "img");
+    expect(drawings).toHaveLength(2);
+    for (const svg of drawings) expect(svg.attributes["aria-label"]).toBeTruthy();
+  });
+});
+
+describe("the browser package's name (smugglr 0.6.7)", () => {
+  // The changelog copies are the record of releases and keep the old words.
+  const files = readdirSync(dist, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(html|txt)$/.test(f) && !f.includes("changelog"));
+
+  it("no page says @smugglr/web or that a package is not on npm", () => {
+    for (const file of files) {
+      const body = readFileSync(join(dist, file), "utf8")
+        .split("\n---\n\n## ")
+        .filter((page) => !/^url: \S+\/changelog\/$/m.test(page.split("\n\n")[0] ?? ""))
+        .join("\n");
+      expect(body, file).not.toContain("@smugglr/web");
+      expect(body, file).not.toMatch(/not on npm/i);
+    }
+  });
+});
+
+describe("relative links", () => {
+  it("no built page has one that leads nowhere", () => {
+    const redirects = new Set(
+      readFileSync(join(dist, "_redirects"), "utf8").split("\n").map((line) => line.trim().split(/\s+/)[0] ?? ""),
+    );
+    const broken: string[] = [];
+    for (const file of readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"))) {
+      const at = new URL(file.replace(/\\/g, "/").replace(/index\.html$/, ""), "https://smugglr.dev/");
+      for (const [, href = ""] of readFileSync(join(dist, file), "utf8").matchAll(/<a[^>]*\shref="([^"]*)"/g)) {
+        const to = new URL(href, at);
+        if (to.host !== "smugglr.dev" || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+        const found = join(dist, decodeURIComponent(to.pathname));
+        if (redirects.has(to.pathname) || existsSync(join(found, "index.html")) || (/\.[a-z0-9]+$/i.test(to.pathname) && existsSync(found))) continue;
+        broken.push(`${file}: ${href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
+describe("what a web page needs before the example runs", () => {
+  it("get-started gives both cross-origin isolation headers", () => {
+    const body = readFileSync(join(dist, "docs/get-started", "index.html"), "utf8");
+    expect(body).toContain("Cross-Origin-Opener-Policy: same-origin");
+    expect(body).toContain("Cross-Origin-Embedder-Policy: require-corp");
+  });
+});
+
+describe("the config settings tables", () => {
+  it("have, between them, a row for every setting smugglr 0.6.7's config reads but [migratr]'s", () => {
+    const keys = new Set<string>();
+    const tables = article("docs/cli").filter((e) => e.name === "table");
+    // The general table and the mesh section's own.
+    // ultrahtml leaves part of a header cell's class attribute in its text, so a header is read by its end.
+    const headed = (table: ElementNode, header: string): boolean => {
+      let found = false;
+      walkSync(table, (n: Node) => {
+        if (n.type === ELEMENT_NODE && n.name === "th" && text(n).endsWith(header)) found = true;
+      });
+      return found;
+    };
+    for (const table of tables.filter((t) => headed(t, "what it sets") || headed(t, "default"))) {
+      walkSync(table, (n: Node) => {
+        if (n.type === ELEMENT_NODE && n.name === "code") keys.add(text(n));
+      });
+    }
+    // crates/smugglr/src/config.rs at v0.6.7, and last_sync, which 2jz-gte writes.
+    const read = ["ignore", "steering", "max_wire", "max_value", "graveyard", "engine", "format", "last_sync", "port", "peers", "backpressure", "mesh_wire", "stash_max", "[migratr] dir", "[migratr] safe"];
+    // Left out on purpose: the site does not show the migratr carry in smugglr sync.
+    const leftOut = ["[migratr] dir", "[migratr] safe"];
+    expect([...keys].sort()).toEqual(read.filter((key) => !leftOut.includes(key)).sort());
+  });
+
+  it("links the mesh section from under the general table", () => {
+    const link = article("docs/cli").find((e) => e.name === "a" && e.attributes["href"] === "#mesh" && text(e) === "Mesh");
+    expect(link).toBeDefined();
+  });
+});
+
 describe("version helper", () => {
   it("throws naming the file when there is no version heading", () => {
     const file = join(mkdtempSync(join(tmpdir(), "smugglr-")), "CHANGELOG.md");
@@ -250,7 +376,7 @@ describe("version helper", () => {
   });
 });
 
-// Hashes of the <main> of each /migratr/ page as it now stands: the v0.3.0 docs,
+// Hashes of the <main> of each /migratr/ page as it now stands: the v0.3.1 docs,
 // the shared installer and wrapping code (#190). The site's nav and footer sit
 // outside <main>, so they may change. A deliberate change to a migratr page
 // refreshes this fixture; anything else that moves a hash is a regression.
