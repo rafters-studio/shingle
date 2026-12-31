@@ -16,7 +16,7 @@ import OUT from "@/src/smugglr/manual-output.json";
 Reads every row of both places on every run and keeps a hash for each. Carries deletes. It runs when the config names no engine.
 </EngineDrawing>
 <EngineDrawing engine="2jz-gte">
-Keeps one date per table and asks each place for the rows from the day before it. Carries no deletes. It runs only when the config names it.
+In smugglr sync it keeps one date per table, asks each place for the rows from the day before it, and carries no deletes. It runs only when the config names it.
 </EngineDrawing>
 </Grid>
 
@@ -36,7 +36,7 @@ If you use `DELETE`, stay on `s50`.
     [
       "Deletes",
       "Carried: a row deleted in one place is deleted in the other.",
-      "Not carried: the row stays in the other place, and may be copied back."
+      "Not carried by smugglr sync: the row stays in the other place, and may be copied back."
     ],
     [
       "Reads on a sync",
@@ -138,7 +138,7 @@ One such value is not found this way: text written like a date from 2000 on that
 
 <ManualSection id="limits" note="said in the same breath">
 
-2jz-gte carries no real deletes. A row removed with `DELETE` stays in the other place. Behind `last_sync` it is not read, and the places stay different; at or past it, it is a row one place alone holds, and it is copied back. Here `n1` and `n3` are deleted on the laptop after the first sync. `n3` was at `last_sync` and comes back; `n1` was behind it and stays gone from the laptop:
+In smugglr sync, 2jz-gte carries no real deletes. A row removed with `DELETE` stays in the other place. Behind `last_sync` it is not read, and the places stay different; at or past it, it is a row one place alone holds, and it is copied back. Here `n1` and `n3` are deleted on the laptop after the first sync. `n3` was at `last_sync` and comes back; `n1` was behind it and stays gone from the laptop:
 
 <WrapCode>{OUT.del_sync}</WrapCode>
 
@@ -177,8 +177,8 @@ A row marked deleted in a column of its own, named in `steering`, travels as an 
       "Can write over each other’s last_sync. The config stays valid, and the usual cost is that the next run reads more rows than it needs. An edit to the config saved at that moment can be lost, and, from reading the code, a last_sync just removed can come back, after which a row stamped behind it is missed."
     ],
     [
-      "The browser and the mesh",
-      "Do not use it."
+      "The browser",
+      "Does not use it."
     ],
     [
       "An adapter written outside smugglr, without Place::select",
